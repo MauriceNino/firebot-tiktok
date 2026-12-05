@@ -1,0 +1,44 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "semanticCommits": "enabled",
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "description": "The TikTok protocol library is what breaks first. Own PR, highest priority, never automerged, shown as a fix in release notes.",
+      "matchPackageNames": ["tiktok-live-connector"],
+      "groupName": "tiktok-live-connector",
+      "prPriority": 10,
+      "semanticCommitType": "fix",
+      "semanticCommitScope": "deps",
+      "labels": ["dependencies", "tiktok-protocol"],
+      "automerge": false
+    },
+    {
+      "description": "Firebot types define the supported Firebot version. A bump may require raising minimumFirebotVersion, so review by hand.",
+      "matchPackageNames": ["@crowbartools/firebot-types"],
+      "prPriority": 5,
+      "labels": ["dependencies", "firebot-types"],
+      "automerge": false
+    },
+    {
+      "description": "Oxc tools move together.",
+      "matchPackageNames": ["oxlint", "oxlint-tsgolint", "oxfmt"],
+      "groupName": "oxc tooling"
+    },
+    {
+      "description": "Batch the remaining dev tooling weekly.",
+      "matchDepTypes": ["devDependencies"],
+      "excludePackageNames": ["@crowbartools/firebot-types"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "dev tooling",
+      "schedule": ["after 5pm on friday"]
+    },
+    {
+      "description": "GitHub Actions: one weekly batch.",
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions",
+      "schedule": ["after 5pm on friday"]
+    }
+  ]
+}

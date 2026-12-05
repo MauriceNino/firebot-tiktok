@@ -1,0 +1,123 @@
+import type { EventFilter, ReplaceVariable } from "@crowbartools/firebot-types";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@crowbartools/firebot-types", () => ({
+  default: {
+    logger: {
+      debug: vi.fn<() => void>(),
+      info: vi.fn<() => void>(),
+      warn: vi.fn<() => void>(),
+      error: vi.fn<() => void>(),
+    },
+    // Echo the config back so the tests can inspect what would be registered.
+    factories: {
+      variables: { createEventDataVariable: (config: unknown) => config },
+      eventFilters: {
+        createNumberFilter: (config: unknown) => config,
+        createTextFilter: (config: unknown) => config,
+      },
+    },
+  },
+}));
+
+import plugin from "../src/main";
+
+type Factory<T> = () => T;
+
+describe("plugin definition", () => {
+  it("exposes manifest, parameters and lifecycle hooks", () => {
+    expect(plugin.manifest.name).toBe("TikTok LIVE");
+    expect(plugin.manifest.minimumFirebotVersion).toEqual({ major: 5, minor: 67 });
+    expect(plugin.parametersSchema?.map((p) => p.name)).toEqual([
+      "username",
+      "autoConnect",
+      "eulerApiKey",
+    ]);
+    expect(plugin.onLoad).toBeTypeOf("function");
+    expect(plugin.onUnload).toBeTypeOf("function");
+    expect(plugin.onParameterUpdate).toBeTypeOf("function");
+  });
+
+  it("stores the API key in a password field with an empty default", () => {
+    const key = plugin.parametersSchema?.find((p) => p.name === "eulerApiKey");
+    expect(key?.type).toBe("password");
+    expect(key?.default).toBe("");
+  });
+
+  it("registers one `tiktok` event source with all v1 events", () => {
+    const sources = plugin.registers?.eventSources ?? [];
+    expect(sources).toHaveLength(1);
+    const source = sources[0] as { id: string; events: Array<{ id: string }> };
+    expect(source.id).toBe("tiktok");
+    expect(source.events.map((e) => e.id).sort()).toEqual(
+      [
+        "chat-message",
+        "connected",
+        "disconnected",
+        "follow",
+        "gift",
+        "gift-streak",
+        "like",
+        "member-join",
+        "share",
+        "stream-end",
+        "viewer-count",
+      ].sort(),
+    );
+  });
+
+  it("scopes every variable to tiktok events only", () => {
+    const factories = (plugin.registers?.variables ?? []) as Array<Factory<ReplaceVariable>>;
+    const configs = factories.map((f) => f() as unknown as { handle: string; events: string[] });
+    const handles = configs.map((c) => c.handle);
+    expect(handles).toEqual(
+      expect.arrayContaining([
+        "tiktokUsername",
+        "tiktokDisplayName",
+        "tiktokMessage",
+        "tiktokMessageHtml",
+        "tiktokDisplayNameHtml",
+        "tiktokGiftName",
+        "tiktokGiftCount",
+        "tiktokDiamonds",
+        "tiktokViewerCount",
+      ]),
+    );
+    expect(new Set(handles).size).toBe(handles.length);
+    for (const config of configs) {
+      expect(config.handle.startsWith("tiktok")).toBe(true);
+      expect(config.events.length).toBeGreaterThan(0);
+      expect(config.events.every((e) => e.startsWith("tiktok:"))).toBe(true);
+    }
+  });
+
+  it("offers a diamonds filter on the gift event", () => {
+    const factories = (plugin.registers?.filters ?? []) as Array<Factory<EventFilter>>;
+    const configs = factories.map(
+      (f) =>
+        f() as unknown as { id: string; eventMetaKey: string; events: Array<{ eventId: string }> },
+    );
+    const diamonds = configs.find((c) => c.id === "tiktok:gift-diamonds");
+    expect(diamonds?.eventMetaKey).toBe("tiktokDiamonds");
+    expect(diamonds?.events).toEqual([
+      { eventSourceId: "tiktok", eventId: "gift" },
+      { eventSourceId: "tiktok", eventId: "gift-streak" },
+    ]);
+  });
+
+  it("offers a case-insensitive gift name filter", () => {
+    const factories = (plugin.registers?.filters ?? []) as Array<Factory<EventFilter>>;
+    const configs = factories.map(
+      (f) => f() as unknown as { id: string; eventMetaKey: string; caseInsensitive?: boolean },
+    );
+    const name = configs.find((c) => c.id === "tiktok:gift-name");
+    expect(name?.eventMetaKey).toBe("tiktokGiftName");
+    expect(name?.caseInsensitive).toBe(true);
+  });
+
+  it("does not need connect/disconnect buttons or frontend listeners", () => {
+    const types: string[] = plugin.parametersSchema?.map((p) => p.type) ?? [];
+    expect(types).not.toContain("button");
+    expect(plugin.registers?.frontendListeners).toBeUndefined();
+  });
+});

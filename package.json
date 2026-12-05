@@ -1,0 +1,42 @@
+{
+  "name": "firebot-plugin-tiktok-live",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Unofficial Firebot plugin that connects to TikTok LIVE chat and events (connector for tiktok-live-connector)",
+  "license": "AGPL-3.0-only",
+  "author": "MauriceNino",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MauriceNino/firebot-tiktok.git"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "build:dev": "pnpm build && pnpm copy",
+    "copy": "node ./scripts/copy-build.mts",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --type-aware",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "test": "vitest run",
+    "check": "pnpm lint && pnpm fmt:check && pnpm typecheck && pnpm test",
+    "smoke": "node ./scripts/smoke-bundle.mts"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "2.5.0"
+  },
+  "devDependencies": {
+    "@crowbartools/firebot-types": "5.67.1",
+    "@types/node": "^22.20.7",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "tsdown": "0.23.8",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "packageManager": "pnpm@12.26.0",
+  "pluginOutputName": "tiktokLive"
+}

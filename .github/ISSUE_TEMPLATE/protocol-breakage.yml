@@ -1,0 +1,57 @@
+name: TikTok protocol breakage
+description: Chat or events stopped working, or the connection fails. TikTok changes its internal protocol without notice.
+labels: [protocol-breakage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This plugin is a thin connector. The TikTok protocol handling lives in the upstream
+        [TikTok-Live-Connector](https://github.com/zerodytrash/TikTok-Live-Connector), so a breakage is
+        often fixed there first. Please check its issues, and look for a newer plugin release, before filing.
+        **Never paste your Euler Stream API key.**
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: firebot-version
+    attributes:
+      label: Firebot version
+      placeholder: "5.67.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: symptom
+    attributes:
+      label: What happens?
+      options:
+        - Never connects (error in the log)
+        - Connects, but no events arrive
+        - Some events are missing or have wrong values
+        - Disconnects repeatedly
+        - Something else
+    validations:
+      required: true
+  - type: dropdown
+    id: apikey
+    attributes:
+      label: Euler Stream API key configured?
+      options: ["No (free community limits)", "Yes"]
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Firebot log lines
+      description: Lines containing "TikTok LIVE" from the Firebot log (the Firebot logs folder). The plugin never logs your API key, but check before posting.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Was the streamer live? Did it work before, and since when? Public streamer username (optional).

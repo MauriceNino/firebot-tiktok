@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/MauriceNino/firebot-tiktok/security/advisories/new
+    about: Please report vulnerabilities privately, see SECURITY.md.
+  - name: Upstream library issues
+    url: https://github.com/zerodytrash/TikTok-Live-Connector/issues
+    about: Protocol, signing and decoding problems are handled in the upstream library.

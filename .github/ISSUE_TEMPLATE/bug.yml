@@ -1,0 +1,34 @@
+name: Bug report
+description: Something in the plugin itself is wrong (events, variables, settings, crashes).
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: If chat or events stopped arriving entirely, use "TikTok protocol breakage" instead. **Never paste your Euler Stream API key.**
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+    validations:
+      required: true
+  - type: input
+    id: firebot-version
+    attributes:
+      label: Firebot version
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Firebot log lines
+      render: text
