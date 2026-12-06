@@ -1,4 +1,5 @@
 import firebot, { type Plugin } from "@crowbartools/firebot-types";
+import { maybeShowActivityFeedHint } from "./activity-feed-hint";
 import {
   createLiveConnection,
   isFatalConnectionError,
@@ -86,6 +87,13 @@ const plugin: Plugin<Params> = {
       disconnect: async () => service?.disconnect(),
     });
     firebot.logger.info("TikTok LIVE plugin loaded.");
+    void maybeShowActivityFeedHint({
+      getAllowedEvents: () => firebot.settings.getSetting("AllowedActivityEvents"),
+      getJson: (key) => firebot.storage.getJson(key),
+      setJson: (key, value) => firebot.storage.setJson(key, value),
+      notify: (notification) => firebot.notifications.add(notification),
+      logger: firebot.logger,
+    });
     await service.configure(toSettings(context.parameters));
   },
   onParameterUpdate: async (context) => {

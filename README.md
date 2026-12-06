@@ -52,6 +52,10 @@ All events belong to the event source **TikTok LIVE** (`tiktok`). Add them in Fi
 
 In the event editor you can use **Test** to fire any of them with sample data, no live stream needed.
 
+### Activity feed
+
+Firebot only shows the events you select in the dashboard's activity feed, and plugins can't add their events to its default list. To see TikTok events there, go to **Settings → Dashboard → Activity Feed Events → Edit Events** and enable them, for example **Gift (TikTok LIVE)** and **Follow (TikTok LIVE)**. The first time the plugin loads and finds Gift or Follow turned off, it shows a single notification with these steps.
+
 ### Gift streaks
 
 TikTok sends repeated updates while a viewer keeps tapping a streakable gift ("Rose x1, x2, x3 ..."). You can react in either way, or both:
