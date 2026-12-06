@@ -75,3 +75,104 @@ export const giftNameFilter = (): EventFilter =>
     eventMetaKey: MetaKey.giftName,
     caseInsensitive: true,
   });
+
+const on = (...eventIds: string[]) =>
+  eventIds.map((eventId) => ({ eventSourceId: EVENT_SOURCE_ID, eventId }));
+
+export const usernameFilter = (): EventFilter =>
+  firebot.factories.eventFilters.createTextFilter({
+    id: `${EVENT_SOURCE_ID}:username`,
+    name: "TikTok Username",
+    description: "Filter by the TikTok username (unique id) of the viewer, without the @.",
+    events: userEvents,
+    eventMetaKey: MetaKey.username,
+    caseInsensitive: true,
+  });
+
+export const displayNameFilter = (): EventFilter =>
+  firebot.factories.eventFilters.createTextFilter({
+    id: `${EVENT_SOURCE_ID}:display-name`,
+    name: "TikTok Display Name",
+    description: "Filter by the TikTok display name (nickname) of the viewer.",
+    events: userEvents,
+    eventMetaKey: MetaKey.displayName,
+    caseInsensitive: true,
+  });
+
+export const messageFilter = (): EventFilter =>
+  firebot.factories.eventFilters.createTextFilter({
+    id: `${EVENT_SOURCE_ID}:message`,
+    name: "TikTok Message Text",
+    description:
+      'Filter by the text of a TikTok chat message (or question, pinned or deleted message), e.g. "starts with !hello".',
+    events: on(
+      EventId.chatMessage,
+      EventId.question,
+      EventId.messagePinned,
+      EventId.messageDeleted,
+    ),
+    eventMetaKey: MetaKey.message,
+    caseInsensitive: true,
+  });
+
+export const likeCountFilter = (): EventFilter =>
+  firebot.factories.eventFilters.createNumberFilter({
+    id: `${EVENT_SOURCE_ID}:like-count`,
+    name: "TikTok Like Count",
+    description: "Filter by how many likes a TikTok like update contains.",
+    events: on(EventId.like),
+    eventMetaKey: MetaKey.likeCount,
+  });
+
+export const totalLikeCountFilter = (): EventFilter =>
+  firebot.factories.eventFilters.createNumberFilter({
+    id: `${EVENT_SOURCE_ID}:total-like-count`,
+    name: "TikTok Total Like Count",
+    description:
+      "Filter by the stream's total like count, e.g. only above 10000 (matches every update past it).",
+    events: on(EventId.like),
+    eventMetaKey: MetaKey.totalLikeCount,
+  });
+
+export const viewerCountFilter = (): EventFilter =>
+  firebot.factories.eventFilters.createNumberFilter({
+    id: `${EVENT_SOURCE_ID}:viewer-count`,
+    name: "TikTok Viewer Count",
+    description: "Filter by the current TikTok viewer count.",
+    events: on(EventId.viewerCount),
+    eventMetaKey: MetaKey.viewerCount,
+  });
+
+export const fanClubLevelFilter = (): EventFilter =>
+  firebot.factories.eventFilters.createNumberFilter({
+    id: `${EVENT_SOURCE_ID}:fan-club-level`,
+    name: "TikTok Fan Club Level",
+    description: "Filter by the viewer's fan club (team) level; 0 if not a member.",
+    events: userEvents,
+    eventMetaKey: MetaKey.fanClubLevel,
+  });
+
+export const gifterLevelFilter = (): EventFilter =>
+  firebot.factories.eventFilters.createNumberFilter({
+    id: `${EVENT_SOURCE_ID}:gifter-level`,
+    name: "TikTok Gifter Level",
+    description: "Filter by the viewer's TikTok gifter level; 0 if unknown.",
+    events: userEvents,
+    eventMetaKey: MetaKey.gifterLevel,
+  });
+
+/** Everything the plugin registers, in the order Firebot lists them. */
+export const tiktokFilters = [
+  giftDiamondsFilter,
+  giftCountFilter,
+  giftNameFilter,
+  viewerRoleFilter,
+  usernameFilter,
+  displayNameFilter,
+  messageFilter,
+  likeCountFilter,
+  totalLikeCountFilter,
+  viewerCountFilter,
+  fanClubLevelFilter,
+  gifterLevelFilter,
+];

@@ -147,6 +147,29 @@ describe("plugin definition", () => {
     expect(await role?.predicate({ ...is, value: "toString" }, data({}))).toBe(false);
   });
 
+  it("registers unique filters, each scoped to tiktok events", () => {
+    const factories = (plugin.registers?.filters ?? []) as Array<Factory<EventFilter>>;
+    const configs = factories.map(
+      (f) => f() as unknown as { id: string; events: Array<{ eventSourceId: string }> },
+    );
+    const ids = configs.map((c) => c.id);
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        "tiktok:username",
+        "tiktok:display-name",
+        "tiktok:message",
+        "tiktok:like-count",
+        "tiktok:viewer-count",
+        "tiktok:fan-club-level",
+      ]),
+    );
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const config of configs) {
+      expect(config.events.length).toBeGreaterThan(0);
+      expect(config.events.every((e) => e.eventSourceId === "tiktok")).toBe(true);
+    }
+  });
+
   it("does not need connect/disconnect buttons or frontend listeners", () => {
     const types: string[] = plugin.parametersSchema?.map((p) => p.type) ?? [];
     expect(types).not.toContain("button");
