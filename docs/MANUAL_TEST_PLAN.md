@@ -21,7 +21,7 @@ Create these in Firebot's **Events** tab (source **TikTok LIVE**), each with a *
 
 ## 1. Installation and settings (any stream)
 
-- [ ] Plugin Manager > Install `tiktokLive.js`: it appears with the name "TikTok LIVE" and the two settings (username, API key).
+- [ ] Plugin Manager > Install `tiktokLive.js`: it appears with the name "TikTok LIVE" and its settings (username, API key, chat feed, turned-off events, gift streak timeout).
 - [ ] The API key field is masked.
 - [ ] Log shows `TikTok LIVE plugin loaded.`
 
@@ -32,7 +32,7 @@ Create these in Firebot's **Events** tab (source **TikTok LIVE**), each with a *
 - [ ] The Connection Panel has an INTEGRATIONS section with a **TikTok LIVE** toggle, without having clicked Link anywhere. The toggle follows the real state (on when connected).
 - [ ] Switch the toggle off: it disconnects and stays disconnected. Switch it on: it connects again.
 - [ ] With "Sidebar controlled" ticked, the sidebar connect button connects and disconnects it, also at launch if connect-on-launch is enabled.
-- [ ] Saving settings while disconnected does not connect; saving them while connected restarts the connection.
+- [ ] Saving settings while disconnected does not connect; changing the username or API key while connected restarts the connection; changing only other settings (turned-off events, gift streak timeout, chat feed) does not.
 - [ ] Changing the username while connected switches streams (no events from the old one).
 - [ ] Clear the username and save while connected: it disconnects, logs a warning, and the toggle goes off.
 - [ ] Enter an invalid username (e.g. spaces or symbols) and connect: Firebot shows a "TikTok LIVE: cannot connect" notification, and the plugin does not retry.
@@ -49,13 +49,33 @@ Create these in Firebot's **Events** tab (source **TikTok LIVE**), each with a *
 - [ ] **Gift, non-streakable (large gift):** one event; count 1; diamonds equal the gift's value.
 - [ ] **Gift, streak:** tap a streakable gift (e.g. Rose) 5 times quickly. Exactly **one** Gift event after the streak ends, with count 5 and diamonds = 5 x value (not 1+2+3+4+5).
 - [ ] **Gift Streak Update:** during the same 5-tap streak, one update per step with a growing count; none for the final update and none for a non-streakable gift.
-- [ ] **Gift, abandoned:** start a streak and stop. Event arrives within about 10 s with the last count.
+- [ ] **Gift, abandoned:** start a streak and stop. Event arrives within about 10 s with the last count. Set **Gift streak timeout** to 3: it arrives after about 3 s.
 - [ ] **Gift filters:** a "TikTok Gift Diamonds >= 100" filter on a Gift event ignores small gifts; a "TikTok Gift Name is Rose" filter only fires for Rose (try "rose" too).
 - [ ] **Follow / Share:** fire once per action with the right user.
 - [ ] **Like:** tap the heart; events arrive with plausible counts. (TikTok omits some on busy streams.)
 - [ ] **Viewer Joined:** fires as people join.
 - [ ] **Viewer Count Update:** fires when the number changes, and not repeatedly for the same number. Compare against the number shown in the TikTok app.
 - [ ] **Stream Ended:** end the stream (or watch one end): the event fires, then the plugin goes back to waiting for the stream to go live.
+
+## 4b. Newer events, variables and filters
+
+Most of these depend on TikTok features the payload mapping could not be checked against live. Note anything that never fires or shows wrong values, together with the plugin version.
+
+- [ ] **Viewer roles:** a chat message from a moderator / subscriber / follower of the stream shows `true` in `$tiktokIsModerator` / `$tiktokIsSubscriber` / `$tiktokIsFollower` and the matching `$tiktokRoles`. `$tiktokBadges`, `$tiktokGifterLevel` and `$tiktokFanClubLevel` look plausible against the badges shown in the TikTok app. `$tiktokProfilePictureUrl` opens the viewer's picture.
+- [ ] **TikTok Viewer Role filter:** "is Moderator" on Chat Message only fires for moderators; "is not Follower" only for non-followers.
+- [ ] **Gift:** `$tiktokGiftId` and `$tiktokGiftImageUrl` are set; the URL opens the gift's picture.
+- [ ] **Subscribe:** subscribing fires Subscribe once with `$tiktokSubscribeMonths`, and does not fire Viewer Joined.
+- [ ] **Super Fan:** becoming a Super Fan fires Super Fan.
+- [ ] **Emote:** sending a sticker / subscriber emote alone fires Emote with an image URL.
+- [ ] **Question:** a Q&A question fires Question with its text in `$tiktokMessage`.
+- [ ] **Poll:** starting a poll fires Poll Started with `$tiktokPollTitle`; voting fires Poll Votes Update with `$tiktokPollOptions`; ending it fires Poll Ended with `$tiktokPollWinner`.
+- [ ] **Message Pinned:** pinning a chat message fires Message Pinned with the author and text; unpinning fires nothing.
+- [ ] **Chat Message Deleted:** deleting a viewer's message as a moderator fires it with the author and text.
+- [ ] **Battle:** during a LIVE match, Battle Started fires once with `$tiktokBattleOpponents`, Battle Score Update with the streamer's and the opponent's score, Battle Ended once with `$tiktokBattleResult` matching the outcome shown in the app.
+- [ ] **Goal Update:** contributing to a LIVE goal fires Goal Update with plausible progress / target.
+- [ ] **Filters:** TikTok Username, Display Name, Message Text (e.g. "starts with !hi"), Like Count, Viewer Count and Fan Club / Gifter Level filters only let matching events through.
+- [ ] **Connection:** `$tiktokConnected`, `$tiktokIsLive` and `$tiktokConnectionState` match the toggle and the stream. **TikTok: Connect / Disconnect** with Connect, Disconnect and Toggle switches the connection, and the Connection Panel toggle follows.
+- [ ] **Turned-off events:** turn off Like: Like no longer fires, and the change applies while connected, without a reconnect.
 
 ## 5. Reconnect
 
