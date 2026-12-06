@@ -18,6 +18,8 @@ export interface ConnectionHooks {
   onConnected?(): void;
   /** Fired when an established connection is lost (not on deliberate stop). */
   onDisconnected?(reason: string): void;
+  /** Fired when the manager gives up because retrying is pointless. */
+  onFatalError?(message: string): void;
 }
 
 export interface ConnectionManagerDeps {
@@ -171,6 +173,7 @@ export class ConnectionManager {
       if (this.deps.isFatalError?.(error)) {
         logger.error(`Cannot connect, not retrying: ${message}`);
         this.setState("failed");
+        hooks.onFatalError?.(message);
         await this.teardown(connection);
         return;
       }

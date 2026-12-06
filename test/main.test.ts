@@ -28,11 +28,7 @@ describe("plugin definition", () => {
   it("exposes manifest, parameters and lifecycle hooks", () => {
     expect(plugin.manifest.name).toBe("TikTok LIVE");
     expect(plugin.manifest.minimumFirebotVersion).toEqual({ major: 5, minor: 67 });
-    expect(plugin.parametersSchema?.map((p) => p.name)).toEqual([
-      "username",
-      "autoConnect",
-      "eulerApiKey",
-    ]);
+    expect(plugin.parametersSchema?.map((p) => p.name)).toEqual(["username", "eulerApiKey"]);
     expect(plugin.onLoad).toBeTypeOf("function");
     expect(plugin.onUnload).toBeTypeOf("function");
     expect(plugin.onParameterUpdate).toBeTypeOf("function");

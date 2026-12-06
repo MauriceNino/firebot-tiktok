@@ -21,17 +21,21 @@ Create these in Firebot's **Events** tab (source **TikTok LIVE**), each with a *
 
 ## 1. Installation and settings (any stream)
 
-- [ ] Plugin Manager > Install `tiktokLive.js`: it appears with the name "TikTok LIVE" and the three settings (username, connect switch, API key).
+- [ ] Plugin Manager > Install `tiktokLive.js`: it appears with the name "TikTok LIVE" and the two settings (username, API key).
 - [ ] The API key field is masked.
 - [ ] Log shows `TikTok LIVE plugin loaded.`
 
 ## 2. Connecting (any stream)
 
-- [ ] Username set, auto-connect on, stream live: log shows `Connected to TikTok LIVE as @name` within a few seconds; **Connected** event fires.
+- [ ] Username set, TikTok LIVE toggled on, stream live: log shows `Connected to TikTok LIVE as @name` within a few seconds; **Connected** event fires.
 - [ ] `@name` and a pasted `https://www.tiktok.com/@name/live` both work.
-- [ ] Switch "Connect to TikTok LIVE" off: it disconnects and stays disconnected, also after restarting Firebot. Switch it on: it connects again.
+- [ ] The Connection Panel has an INTEGRATIONS section with a **TikTok LIVE** toggle, without having clicked Link anywhere. The toggle follows the real state (on when connected).
+- [ ] Switch the toggle off: it disconnects and stays disconnected. Switch it on: it connects again.
+- [ ] With "Sidebar controlled" ticked, the sidebar connect button connects and disconnects it, also at launch if connect-on-launch is enabled.
+- [ ] Saving settings while disconnected does not connect; saving them while connected restarts the connection.
 - [ ] Changing the username while connected switches streams (no events from the old one).
-- [ ] Clear the username and save: it disconnects and logs a warning only on a manual connect.
+- [ ] Clear the username and save while connected: it disconnects, logs a warning, and the toggle goes off.
+- [ ] Enter an invalid username (e.g. spaces or symbols) and connect: Firebot shows a "TikTok LIVE: cannot connect" notification, and the plugin does not retry.
 
 ## 3. Offline streamer (any stream)
 
@@ -56,7 +60,7 @@ Create these in Firebot's **Events** tab (source **TikTok LIVE**), each with a *
 ## 5. Reconnect
 
 - [ ] Briefly turn off your network while connected: **Disconnected** event with a reason, then reconnect attempts with growing delays in the log; after the network returns it reconnects and the **Connected** event fires.
-- [ ] Restart Firebot mid-stream: reconnects automatically.
+- [ ] Restart Firebot mid-stream with "Sidebar controlled" ticked and connect-on-launch enabled: reconnects automatically. Without them it stays disconnected until the toggle is switched on.
 
 ## 6. Variables and test events (no stream needed)
 
@@ -72,7 +76,7 @@ Create these in Firebot's **Events** tab (source **TikTok LIVE**), each with a *
 ## 8. Unload
 
 - [ ] Disable the plugin in Plugin Manager: `plugin unloaded` in the log, no further TikTok activity, no events.
-- [ ] Re-enable: connects again.
+- [ ] Re-enable: the toggle is back and connects when switched on (or at launch if sidebar controlled).
 
 ## Record
 

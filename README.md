@@ -18,16 +18,18 @@ Bring TikTok LIVE chat and events into [Firebot](https://firebot.app): chat mess
 1. Open the [latest release](../../releases/latest) and download **`tiktokLive.js`**.
 2. In Firebot open **Plugin Manager** (Tools menu or Settings) and click **Install**, then select `tiktokLive.js`.
 3. Open the plugin's settings and fill in the [configuration](#configuration).
+4. Switch on the **TikTok LIVE** toggle in Firebot's Connection Panel. Tick **Sidebar controlled** there if it should also connect at launch.
 
 To update, install the newer `tiktokLive.js` over the old one.
 
 ## Configuration
 
-| Setting                    | Description                                                                                                                                                                                 |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **TikTok username**        | The account to read, without the `@`. A pasted `@name` or `tiktok.com/@name` link also works.                                                                                               |
-| **Connect to TikTok LIVE** | On: connect now, when Firebot starts and whenever these settings change. Off: disconnect and stay disconnected (use this to pause the plugin).                                              |
-| **Euler Stream API key**   | Optional. Raises the rate limits of the Euler Stream sign server. Leave empty to use the free community limits. Stored in Firebot's plugin settings; the plugin never writes it to the log. |
+| Setting                  | Description                                                                                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **TikTok username**      | The account to read, without the `@`. A pasted `@name` or `tiktok.com/@name` link also works.                                                                                               |
+| **Euler Stream API key** | Optional. Raises the rate limits of the Euler Stream sign server. Leave empty to use the free community limits. Stored in Firebot's plugin settings; the plugin never writes it to the log. |
+
+Connecting and disconnecting is done with the **TikTok LIVE** toggle in Firebot's Connection Panel (the plugin registers itself there). Tick **Sidebar controlled** on it to have the sidebar's connect button, and Firebot's connect-on-launch setting, include it. Changing the settings above restarts a running connection; a disconnected plugin stays disconnected.
 
 If the streamer is **not live**, the plugin waits and connects automatically once they go live. If the connection drops, it reconnects with exponential backoff (starting at a few seconds, capped at 5 minutes). The backoff only resets once a connection has stayed up for 45 seconds, and if the sign server rate-limits you, the plugin waits at least as long as the server asks.
 
@@ -115,7 +117,7 @@ Check Firebot's log (its logs folder, e.g. `~/.config/Firebot/v5/logs` on Linux)
 | Symptom                                        | What it usually means                                                                                                                                      |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | "is not live. Waiting for the stream to start" | Normal. The streamer is offline; the plugin checks periodically and connects when they go live.                                                            |
-| "Cannot connect, not retrying"                 | The username is invalid. Fix it in the plugin settings.                                                                                                    |
+| "Cannot connect, not retrying"                 | The username is invalid. Firebot also shows a notification. Fix it in the plugin settings, then switch the toggle off and on.                              |
 | Repeated "Too many connections" / rate limit   | The free Euler Stream limits are exhausted (many users, or you restarted a lot). Wait, or get an Euler API key. Reconnects already back off automatically. |
 | Connects, but no events arrive                 | TikTok may have changed its protocol. Check for a newer plugin release, and see the upstream project's issues.                                             |
 | Nothing works anymore after months             | Likely [protocol breakage](#reporting-protocol-breakage).                                                                                                  |

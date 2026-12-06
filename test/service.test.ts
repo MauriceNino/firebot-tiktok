@@ -22,8 +22,14 @@ function setup() {
   return { service, connections, trigger, events };
 }
 
+/** Applies the settings, then connects like Firebot's connection toggle does. */
+async function start(service: TikTokService) {
+  await service.configure(settings);
+  await service.connect();
+}
+
 const flush = () => vi.advanceTimersByTimeAsync(0);
-const settings = { username: "streamer", autoConnect: true, apiKey: "" };
+const settings = { username: "streamer", apiKey: "" };
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -45,9 +51,9 @@ describe("normalizeUsername", () => {
 });
 
 describe("TikTokService", () => {
-  it("connects on configure when auto-connect is on and emits `connected`", async () => {
+  it("connects when asked and emits `connected`", async () => {
     const { service, connections, events } = setup();
-    await service.configure(settings);
+    await start(service);
     await flush();
 
     expect(connections).toHaveLength(1);
@@ -56,15 +62,69 @@ describe("TikTokService", () => {
     ]);
   });
 
-  it("does not connect when auto-connect is off, until asked", async () => {
+  it("does not connect on configure alone, only when asked", async () => {
     const { service, connections } = setup();
-    await service.configure({ ...settings, autoConnect: false });
+    await service.configure(settings);
     await flush();
     expect(connections).toHaveLength(0);
 
     await service.connect();
     await flush();
     expect(connections).toHaveLength(1);
+  });
+
+  it("restarts a running connection when settings change, but not an idle one", async () => {
+    const { service, connections } = setup();
+    await start(service);
+    await flush();
+    await service.configure({ ...settings, username: "someone_else" });
+    await flush();
+    expect(connections).toHaveLength(2);
+
+    await service.disconnect();
+    await service.configure(settings);
+    await flush();
+    expect(connections).toHaveLength(2);
+  });
+
+  it("reports connection changes and disconnects on request", async () => {
+    const changes: boolean[] = [];
+    const service = new TikTokService({
+      factory: () => new FakeConnection(),
+      logger: createLogger(),
+      trigger: () => Promise.resolve(),
+      onConnectionChange: (c) => changes.push(c),
+    });
+    await start(service);
+    await flush();
+    await service.disconnect();
+
+    expect(changes).toEqual([false, true, false]);
+    expect(service.state).toBe("idle");
+  });
+
+  it("notifies the user about fatal errors", async () => {
+    const notify = vi.fn<(n: unknown) => void>();
+    const service = new TikTokService({
+      factory: () => {
+        const c = new FakeConnection();
+        c.connectError = new Error("user not found");
+        return c;
+      },
+      logger: createLogger(),
+      trigger: () => Promise.resolve(),
+      isFatalError: () => true,
+      notify,
+    });
+    await start(service);
+    await flush();
+
+    expect(notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "alert",
+        message: expect.stringContaining("user not found"),
+      }),
+    );
   });
 
   it("does nothing without a username", async () => {
@@ -76,7 +136,7 @@ describe("TikTokService", () => {
 
   it("turns a chat payload into a Firebot event", async () => {
     const { service, connections, events } = setup();
-    await service.configure(settings);
+    await start(service);
     await flush();
 
     connections[0]?.emit("chat", payloads.chat("hi there"));
@@ -89,7 +149,7 @@ describe("TikTokService", () => {
 
   it("fires one gift event per streak, at its end", async () => {
     const { service, connections, events } = setup();
-    await service.configure(settings);
+    await start(service);
     await flush();
 
     connections[0]?.emit("gift", payloads.gift({ repeatCount: 1 }));
@@ -104,7 +164,7 @@ describe("TikTokService", () => {
 
   it("flushes open gift streaks when the stream ends, then emits stream-end", async () => {
     const { service, connections, events } = setup();
-    await service.configure(settings);
+    await start(service);
     await flush();
 
     connections[0]?.emit("gift", payloads.gift({ repeatCount: 2 }));
@@ -119,7 +179,7 @@ describe("TikTokService", () => {
 
   it("emits `disconnected` and flushes streaks when the connection drops", async () => {
     const { service, connections, events } = setup();
-    await service.configure(settings);
+    await start(service);
     await flush();
 
     connections[0]?.emit("gift", payloads.gift({ repeatCount: 2 }));
@@ -134,7 +194,7 @@ describe("TikTokService", () => {
 
   it("only emits viewer-count when the number changes", async () => {
     const { service, connections, events } = setup();
-    await service.configure(settings);
+    await start(service);
     await flush();
 
     for (const total of [10, 10, 12, 12, 10]) {
@@ -148,7 +208,7 @@ describe("TikTokService", () => {
 
   it("survives a malformed payload without throwing", async () => {
     const { service, connections } = setup();
-    await service.configure(settings);
+    await start(service);
     await flush();
     expect(() => {
       connections[0]?.emit("chat", null);
@@ -160,7 +220,7 @@ describe("TikTokService", () => {
   it("keeps working when triggering an event rejects", async () => {
     const { service, connections, trigger } = setup();
     trigger.mockRejectedValueOnce(new Error("firebot says no"));
-    await service.configure(settings);
+    await start(service);
     await flush();
     expect(() => connections[0]?.emit("chat", payloads.chat("hi"))).not.toThrow();
     await flush();
@@ -168,7 +228,7 @@ describe("TikTokService", () => {
 
   it("reconfiguring replaces the connection; dispose leaves nothing running", async () => {
     const { service, connections, events } = setup();
-    await service.configure(settings);
+    await start(service);
     await flush();
     await service.configure({ ...settings, username: "someone_else" });
     await flush();

@@ -19,7 +19,6 @@ import { GiftStreakTracker } from "./mapping/gift-streaks";
 
 export interface ServiceSettings {
   username: string;
-  autoConnect: boolean;
   apiKey: string;
 }
 
@@ -32,6 +31,16 @@ export interface ServiceDeps {
   getRetryAfterMs?: (error: unknown) => number | undefined;
   stableAfterMs?: number;
   random?: () => number;
+  /** Shows the user a message they should act on, e.g. `firebot.notifications.add`. */
+  notify?: (notification: ServiceNotification) => void;
+  /** Called whenever the connection to TikTok is established or lost. */
+  onConnectionChange?: (connected: boolean) => void;
+}
+
+export interface ServiceNotification {
+  title: string;
+  message: string;
+  type: "info" | "alert";
 }
 
 /** Accepts `@name`, whitespace and a pasted profile URL; returns the bare name. */
@@ -48,7 +57,7 @@ export function normalizeUsername(input: string): string {
 export class TikTokService {
   private readonly manager: ConnectionManager;
   private readonly gifts: GiftStreakTracker;
-  private settings: ServiceSettings = { username: "", autoConnect: false, apiKey: "" };
+  private settings: ServiceSettings = { username: "", apiKey: "" };
   private lastViewerCount = -1;
 
   constructor(private readonly deps: ServiceDeps) {
@@ -62,6 +71,18 @@ export class TikTokService {
       ...(deps.random ? { random: deps.random } : {}),
       hooks: {
         attach: (connection) => this.attach(connection),
+        onStateChange: (state) => this.deps.onConnectionChange?.(state === "connected"),
+        onFatalError: (message) => {
+          try {
+            this.deps.notify?.({
+              title: "TikTok LIVE: cannot connect",
+              message: `Could not connect to @${this.settings.username}: ${message}`,
+              type: "alert",
+            });
+          } catch (error) {
+            this.deps.logger.warn(`Failed to show notification: ${describeError(error)}`);
+          }
+        },
         onConnected: () => {
           this.lastViewerCount = -1;
           this.emit(mapConnected(this.settings.username));
@@ -78,17 +99,22 @@ export class TikTokService {
     return this.manager.state;
   }
 
-  /** Applies new settings: stops the current connection, restarts if enabled. */
+  /**
+   * Applies new settings. If a connection was running (or trying to), it is
+   * restarted with the new settings; otherwise nothing connects until Firebot's
+   * connection toggle asks for it.
+   */
   async configure(settings: ServiceSettings): Promise<void> {
+    const wasActive = this.manager.state !== "idle";
     this.settings = { ...settings, username: normalizeUsername(settings.username) };
     await this.manager.stop();
     this.gifts.clear();
-    if (this.settings.autoConnect) {
+    if (wasActive) {
       await this.connect();
     }
   }
 
-  /** Connects with the current settings regardless of the auto-connect toggle. */
+  /** Connects with the current settings. */
   async connect(): Promise<void> {
     const { username, apiKey } = this.settings;
     if (!username) {
@@ -96,6 +122,12 @@ export class TikTokService {
       return;
     }
     await this.manager.start({ username, apiKey: apiKey || undefined });
+  }
+
+  /** Disconnects and stays disconnected until `connect()` or new settings. */
+  async disconnect(): Promise<void> {
+    await this.manager.stop();
+    this.gifts.clear();
   }
 
   /** Full teardown for plugin unload. */

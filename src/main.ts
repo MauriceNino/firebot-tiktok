@@ -6,21 +6,22 @@ import {
 } from "./connection/live-adapter";
 import { tiktokEventSource } from "./events/event-source";
 import { giftCountFilter, giftDiamondsFilter, giftNameFilter } from "./events/filters";
+import { tiktokController, tiktokIntegration } from "./integration";
 import { TikTokService, type ServiceSettings } from "./service";
 import { tiktokVariables } from "./variables";
 
 type Params = {
   username: string;
-  autoConnect: boolean;
   eulerApiKey: string;
 };
 
 let service: TikTokService | undefined;
 
+const integration = () => tiktokController;
+
 function toSettings(params: Partial<Params>): ServiceSettings {
   return {
     username: params.username ?? "",
-    autoConnect: params.autoConnect ?? true,
     apiKey: params.eulerApiKey ?? "",
   };
 }
@@ -45,15 +46,6 @@ const plugin: Plugin<Params> = {
       description: "The TikTok account to connect to, without the @.",
     },
     {
-      name: "autoConnect",
-      type: "boolean",
-      default: true,
-      useSwitch: true,
-      title: "Connect to TikTok LIVE",
-      description:
-        "On: connect now, when Firebot starts and whenever these settings change. Off: disconnect and stay disconnected.",
-    },
-    {
       name: "eulerApiKey",
       type: "password",
       default: "",
@@ -64,6 +56,7 @@ const plugin: Plugin<Params> = {
   ],
   registers: {
     eventSources: [tiktokEventSource],
+    integrations: [tiktokIntegration],
     variables: tiktokVariables,
     filters: [giftDiamondsFilter, giftCountFilter, giftNameFilter],
   },
@@ -74,6 +67,12 @@ const plugin: Plugin<Params> = {
       trigger: (sourceId, eventId, meta) => firebot.events.trigger(sourceId, eventId, meta),
       isFatalError: isFatalConnectionError,
       getRetryAfterMs: rateLimitRetryAfterMs,
+      notify: (notification) => firebot.notifications.add(notification),
+      onConnectionChange: (connected) => integration().setConnected(connected),
+    });
+    integration().bind({
+      connect: async () => service?.connect(),
+      disconnect: async () => service?.disconnect(),
     });
     firebot.logger.info("TikTok LIVE plugin loaded.");
     await service.configure(toSettings(context.parameters));
@@ -84,6 +83,7 @@ const plugin: Plugin<Params> = {
   onUnload: async () => {
     const current = service;
     service = undefined;
+    integration().bind(undefined);
     await current?.dispose();
     firebot.logger.info("TikTok LIVE plugin unloaded.");
   },
