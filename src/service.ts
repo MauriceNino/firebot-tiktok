@@ -106,9 +106,8 @@ export class TikTokService {
    */
   async configure(settings: ServiceSettings): Promise<void> {
     const wasActive = this.manager.state !== "idle";
+    await this.stopAndReport("settings changed");
     this.settings = { ...settings, username: normalizeUsername(settings.username) };
-    await this.manager.stop();
-    this.gifts.clear();
     if (wasActive) {
       await this.connect();
     }
@@ -126,7 +125,22 @@ export class TikTokService {
 
   /** Disconnects and stays disconnected until `connect()` or new settings. */
   async disconnect(): Promise<void> {
+    await this.stopAndReport("disconnected by user");
+  }
+
+  /**
+   * Stops the connection. The manager removes its listeners before closing the
+   * socket, so a deliberate stop of a live connection has to emit the
+   * disconnect event itself (using the settings the connection ran with).
+   */
+  private async stopAndReport(reason: string): Promise<void> {
+    const wasConnected = this.manager.state === "connected";
+    const username = this.settings.username;
     await this.manager.stop();
+    if (wasConnected) {
+      this.gifts.flushAll();
+      this.emit(mapDisconnected(username, reason));
+    }
     this.gifts.clear();
   }
 
