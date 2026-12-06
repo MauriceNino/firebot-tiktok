@@ -28,6 +28,17 @@ const sampleUser = {
   [MetaKey.userId]: "7000000000000000000",
   [MetaKey.displayName]: "Example Viewer",
   [MetaKey.displayNameHtml]: "Example Viewer",
+  [MetaKey.profilePictureUrl]: "",
+  [MetaKey.roles]: "follower",
+  [MetaKey.badges]: "Level 12",
+  [MetaKey.isBroadcaster]: false,
+  [MetaKey.isModerator]: false,
+  [MetaKey.isSubscriber]: false,
+  [MetaKey.isFanClubMember]: false,
+  [MetaKey.isFriend]: false,
+  [MetaKey.isFollower]: true,
+  [MetaKey.fanClubLevel]: 0,
+  [MetaKey.gifterLevel]: 12,
 };
 
 const events: EventDefinition[] = [

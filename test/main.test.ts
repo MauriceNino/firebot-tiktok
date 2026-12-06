@@ -115,6 +115,25 @@ describe("plugin definition", () => {
     expect(name?.caseInsensitive).toBe(true);
   });
 
+  it("filters by viewer role with is / is not", async () => {
+    const factories = (plugin.registers?.filters ?? []) as Array<Factory<EventFilter>>;
+    const role = factories.map((f) => f()).find((f) => f.id === "tiktok:viewer-role");
+    expect(role?.valueType).toBe("preset");
+    const presets = (await role?.presetValues?.()) ?? [];
+    expect(presets.map((p) => p.value)).toContain("moderator");
+    const data = (meta: Record<string, unknown>) => ({
+      eventSourceId: "tiktok",
+      eventId: "chat-message",
+      eventMeta: meta,
+    });
+    const is = { type: "tiktok:viewer-role", comparisonType: "is" as const, value: "moderator" };
+    const isNot = { ...is, comparisonType: "is not" as const };
+    expect(await role?.predicate(is, data({ tiktokIsModerator: true }))).toBe(true);
+    expect(await role?.predicate(is, data({ tiktokIsModerator: false }))).toBe(false);
+    expect(await role?.predicate(isNot, data({}))).toBe(true);
+    expect(await role?.predicate({ ...is, value: "toString" }, data({}))).toBe(false);
+  });
+
   it("does not need connect/disconnect buttons or frontend listeners", () => {
     const types: string[] = plugin.parametersSchema?.map((p) => p.type) ?? [];
     expect(types).not.toContain("button");

@@ -10,7 +10,11 @@ import {
   mapViewerCount,
   parseGiftUpdate,
 } from "../src/mapping/events";
+import { mapViewerDetails } from "../src/mapping/viewer";
 import { payloads } from "./helpers";
+
+/** What `mapViewerDetails` yields when the payload carries no role data. */
+const noDetails = mapViewerDetails({});
 
 describe("chat mapping", () => {
   it("maps the modern payload shape", () => {
@@ -21,6 +25,7 @@ describe("chat mapping", () => {
         [MetaKey.userId]: "7000000000000000001",
         [MetaKey.displayName]: "Viewer One",
         [MetaKey.displayNameHtml]: "Viewer One",
+        ...noDetails,
         [MetaKey.message]: "hello",
         [MetaKey.messageHtml]: "hello",
       },
@@ -34,6 +39,7 @@ describe("chat mapping", () => {
       [MetaKey.userId]: "",
       [MetaKey.displayName]: "",
       [MetaKey.displayNameHtml]: "",
+      ...noDetails,
       [MetaKey.message]: "",
       [MetaKey.messageHtml]: "",
     });
@@ -82,7 +88,6 @@ describe("chat mapping", () => {
 describe("other event mapping", () => {
   it("maps follow, share and member join to user metadata only", () => {
     for (const [mapper, id] of [
-      [mapFollow, EventId.follow],
       [mapShare, EventId.share],
       [mapMemberJoin, EventId.memberJoin],
     ] as const) {
@@ -93,8 +98,16 @@ describe("other event mapping", () => {
         [MetaKey.userId]: "1",
         [MetaKey.displayName]: "U",
         [MetaKey.displayNameHtml]: "U",
+        ...noDetails,
       });
     }
+  });
+
+  it("marks whoever follows as a follower", () => {
+    const { eventId, meta } = mapFollow({ user: { id: "1", displayId: "u" } });
+    expect(eventId).toBe(EventId.follow);
+    expect(meta[MetaKey.isFollower]).toBe(true);
+    expect(meta[MetaKey.roles]).toBe("follower");
   });
 
   it("maps likes with per-update and total counts (string totals)", () => {

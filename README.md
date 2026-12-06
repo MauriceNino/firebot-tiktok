@@ -69,25 +69,35 @@ If TikTok never sends the closing update (dropped message, connection loss), the
 
 Variables are only offered, and only valid, for the TikTok events that carry them.
 
-| Variable                  | Available on                                                       | Value                                                                         |
-| ------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| `$tiktokUsername`         | chat, gift, gift streak update, follow, share, like, viewer joined | The viewer's TikTok username (unique id).                                     |
-| `$tiktokDisplayName`      | same                                                               | The viewer's display name (nickname).                                         |
-| `$tiktokDisplayNameHtml`  | same                                                               | Display name with HTML characters escaped. Use inside HTML.                   |
-| `$tiktokUserId`           | same                                                               | The viewer's numeric TikTok id, as text.                                      |
-| `$tiktokMessage`          | chat                                                               | The chat message, plain text. See [security](#viewer-text-is-untrusted).      |
-| `$tiktokMessageHtml`      | chat                                                               | The chat message with HTML characters escaped. Use inside HTML.               |
-| `$tiktokGiftName`         | gift, gift streak update                                           | Name of the gift.                                                             |
-| `$tiktokGiftCount`        | gift, gift streak update                                           | How many were sent: final count on Gift, running count on Gift Streak Update. |
-| `$tiktokDiamondsPerGift`  | gift, gift streak update                                           | Diamond value of one gift.                                                    |
-| `$tiktokDiamonds`         | gift, gift streak update                                           | Total diamonds: value per gift x count.                                       |
-| `$tiktokLikeCount`        | like                                                               | Likes in this update.                                                         |
-| `$tiktokTotalLikeCount`   | like                                                               | The stream's total likes as reported by TikTok.                               |
-| `$tiktokViewerCount`      | viewer count update                                                | Current viewers reported by TikTok.                                           |
-| `$tiktokStreamerUsername` | connected, disconnected, stream ended                              | The username the plugin is connected to.                                      |
-| `$tiktokDisconnectReason` | disconnected                                                       | Why the connection was lost.                                                  |
+| Variable                                                                                                                              | Available on                                                       | Value                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `$tiktokUsername`                                                                                                                     | chat, gift, gift streak update, follow, share, like, viewer joined | The viewer's TikTok username (unique id).                                                                   |
+| `$tiktokDisplayName`                                                                                                                  | same                                                               | The viewer's display name (nickname).                                                                       |
+| `$tiktokDisplayNameHtml`                                                                                                              | same                                                               | Display name with HTML characters escaped. Use inside HTML.                                                 |
+| `$tiktokUserId`                                                                                                                       | same                                                               | The viewer's numeric TikTok id, as text.                                                                    |
+| `$tiktokProfilePictureUrl`                                                                                                            | same                                                               | https URL of the viewer's profile picture, or empty.                                                        |
+| `$tiktokRoles`                                                                                                                        | same                                                               | The viewer's roles, comma separated: broadcaster, moderator, subscriber, fan club member, friend, follower. |
+| `$tiktokBadges`                                                                                                                       | same                                                               | The viewer's TikTok badges, e.g. `Subscriber, Level 12, Fan club 5`.                                        |
+| `$tiktokIsModerator`, `$tiktokIsSubscriber`, `$tiktokIsFollower`, `$tiktokIsFriend`, `$tiktokIsFanClubMember`, `$tiktokIsBroadcaster` | same                                                               | `true` / `false` for each role. See [viewer roles](#viewer-roles).                                          |
+| `$tiktokFanClubLevel`                                                                                                                 | same                                                               | The viewer's fan club (team) level, 0 if not a member.                                                      |
+| `$tiktokGifterLevel`                                                                                                                  | same                                                               | The viewer's TikTok gifter level, 0 if unknown.                                                             |
+| `$tiktokMessage`                                                                                                                      | chat                                                               | The chat message, plain text. See [security](#viewer-text-is-untrusted).                                    |
+| `$tiktokMessageHtml`                                                                                                                  | chat                                                               | The chat message with HTML characters escaped. Use inside HTML.                                             |
+| `$tiktokGiftName`                                                                                                                     | gift, gift streak update                                           | Name of the gift.                                                                                           |
+| `$tiktokGiftCount`                                                                                                                    | gift, gift streak update                                           | How many were sent: final count on Gift, running count on Gift Streak Update.                               |
+| `$tiktokDiamondsPerGift`                                                                                                              | gift, gift streak update                                           | Diamond value of one gift.                                                                                  |
+| `$tiktokDiamonds`                                                                                                                     | gift, gift streak update                                           | Total diamonds: value per gift x count.                                                                     |
+| `$tiktokLikeCount`                                                                                                                    | like                                                               | Likes in this update.                                                                                       |
+| `$tiktokTotalLikeCount`                                                                                                               | like                                                               | The stream's total likes as reported by TikTok.                                                             |
+| `$tiktokViewerCount`                                                                                                                  | viewer count update                                                | Current viewers reported by TikTok.                                                                         |
+| `$tiktokStreamerUsername`                                                                                                             | connected, disconnected, stream ended                              | The username the plugin is connected to.                                                                    |
+| `$tiktokDisconnectReason`                                                                                                             | disconnected                                                       | Why the connection was lost.                                                                                |
 
 IDs are always strings. Diamonds are TikTok's gift metadata, not a guaranteed payout.
+
+### Viewer roles
+
+TikTok only sends reliable role data with **chat messages, gifts and emotes**. For the other viewer events (follow, share, like, viewer joined) the roles are read from what the viewer's profile data carries (follow status, moderator flag, badges), which can be incomplete. There, `false` means "not known to be", not "known not to be". Whoever triggers **Follow** is always a follower.
 
 ## Event filters
 
@@ -96,6 +106,10 @@ On the **Gift** and **Gift Streak Update** events you can filter by:
 - **TikTok Gift Diamonds**: total value, e.g. only react to gifts worth 100 diamonds or more.
 - **TikTok Gift Count**: how many were sent.
 - **TikTok Gift Name**: the gift's name (not case-sensitive), e.g. only "Rose".
+
+On every event with a viewer (chat, gift, gift streak update, follow, share, like, viewer joined):
+
+- **TikTok Viewer Role**: the viewer is / is not a broadcaster, moderator, subscriber, fan club member, friend or follower.
 
 ## Viewer text is untrusted
 

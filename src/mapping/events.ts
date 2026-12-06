@@ -1,6 +1,7 @@
 import { EventId, type EventIdValue, MetaKey } from "../events/ids";
 import { asCount, asId, asString, pick } from "./fields";
 import { MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH, escapeHtml, sanitizeText } from "./text";
+import { ViewerRole, mapViewerDetails } from "./viewer";
 
 export type EventMeta = Record<string, string | number | boolean>;
 
@@ -33,6 +34,7 @@ export function mapUser(payload: unknown): EventMeta {
     [MetaKey.userId]: asId(pick(payload, "user", "id")),
     [MetaKey.displayName]: displayName,
     [MetaKey.displayNameHtml]: escapeHtml(displayName),
+    ...mapViewerDetails(payload),
   };
 }
 
@@ -48,8 +50,15 @@ export function mapChat(payload: unknown): MappedEvent {
   };
 }
 
+/** Whoever just followed is a follower, whatever the (possibly stale) payload says. */
 export function mapFollow(payload: unknown): MappedEvent {
-  return { eventId: EventId.follow, meta: mapUser(payload) };
+  const meta = mapUser(payload);
+  if (meta[MetaKey.isFollower] !== true) {
+    meta[MetaKey.isFollower] = true;
+    const roles = String(meta[MetaKey.roles]);
+    meta[MetaKey.roles] = roles ? `${roles}, ${ViewerRole.follower}` : ViewerRole.follower;
+  }
+  return { eventId: EventId.follow, meta };
 }
 
 export function mapShare(payload: unknown): MappedEvent {

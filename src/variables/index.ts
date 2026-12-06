@@ -5,7 +5,7 @@ interface VariableSpec {
   handle: string;
   description: string;
   metaKey: string;
-  type: "text" | "number";
+  type: "text" | "number" | "bool";
   events: readonly EventIdValue[];
 }
 
@@ -47,6 +47,86 @@ const specs: readonly VariableSpec[] = [
     description: "The numeric TikTok user id of the viewer, as text.",
     metaKey: MetaKey.userId,
     type: "text",
+    events: USER_EVENTS,
+  },
+  {
+    handle: "tiktokProfilePictureUrl",
+    description:
+      "An https URL of the viewer's TikTok profile picture, or empty if TikTok did not send one.",
+    metaKey: MetaKey.profilePictureUrl,
+    type: "text",
+    events: USER_EVENTS,
+  },
+  {
+    handle: "tiktokRoles",
+    description:
+      'The viewer\'s roles in this stream, comma separated, from: broadcaster, moderator, subscriber, fan club member, friend, follower. Example: "moderator, follower".',
+    metaKey: MetaKey.roles,
+    type: "text",
+    events: USER_EVENTS,
+  },
+  {
+    handle: "tiktokBadges",
+    description:
+      'The viewer\'s TikTok badges, comma separated, e.g. "Subscriber, Level 12, Fan club 5".',
+    metaKey: MetaKey.badges,
+    type: "text",
+    events: USER_EVENTS,
+  },
+  {
+    handle: "tiktokIsBroadcaster",
+    description: "true if the viewer is the streamer.",
+    metaKey: MetaKey.isBroadcaster,
+    type: "bool",
+    events: USER_EVENTS,
+  },
+  {
+    handle: "tiktokIsModerator",
+    description: "true if the viewer is a moderator of the stream.",
+    metaKey: MetaKey.isModerator,
+    type: "bool",
+    events: USER_EVENTS,
+  },
+  {
+    handle: "tiktokIsSubscriber",
+    description: "true if the viewer subscribes to the streamer.",
+    metaKey: MetaKey.isSubscriber,
+    type: "bool",
+    events: USER_EVENTS,
+  },
+  {
+    handle: "tiktokIsFanClubMember",
+    description: "true if the viewer is in the streamer's fan club (team).",
+    metaKey: MetaKey.isFanClubMember,
+    type: "bool",
+    events: USER_EVENTS,
+  },
+  {
+    handle: "tiktokIsFriend",
+    description: "true if the viewer and the streamer follow each other.",
+    metaKey: MetaKey.isFriend,
+    type: "bool",
+    events: USER_EVENTS,
+  },
+  {
+    handle: "tiktokIsFollower",
+    description: "true if the viewer follows the streamer.",
+    metaKey: MetaKey.isFollower,
+    type: "bool",
+    events: USER_EVENTS,
+  },
+  {
+    handle: "tiktokFanClubLevel",
+    description: "The viewer's fan club (team) level in this stream, 0 if not a member.",
+    metaKey: MetaKey.fanClubLevel,
+    type: "number",
+    events: USER_EVENTS,
+  },
+  {
+    handle: "tiktokGifterLevel",
+    description: "The viewer's TikTok gifter level, 0 if unknown.",
+    metaKey: MetaKey.gifterLevel,
+    type: "number",
     events: USER_EVENTS,
   },
   {

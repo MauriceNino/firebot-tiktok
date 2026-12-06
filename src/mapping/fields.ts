@@ -30,6 +30,15 @@ export function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+/** Only https URLs are passed on; the payload is untrusted. */
+export function firstHttpsUrl(image: unknown): string | undefined {
+  const urls = pick(image, "urlList");
+  if (!Array.isArray(urls)) {
+    return undefined;
+  }
+  return urls.find((u): u is string => typeof u === "string" && u.startsWith("https://"));
+}
+
 export function asCount(value: unknown): number {
   const n =
     typeof value === "number"

@@ -7,7 +7,12 @@ import {
   rateLimitRetryAfterMs,
 } from "./connection/live-adapter";
 import { tiktokEventSource } from "./events/event-source";
-import { giftCountFilter, giftDiamondsFilter, giftNameFilter } from "./events/filters";
+import {
+  giftCountFilter,
+  giftDiamondsFilter,
+  giftNameFilter,
+  viewerRoleFilter,
+} from "./events/filters";
 import { tiktokController, tiktokIntegration } from "./integration";
 import { TikTokService, type ServiceSettings } from "./service";
 import { tiktokVariables } from "./variables";
@@ -70,7 +75,7 @@ const plugin: Plugin<Params> = {
     eventSources: [tiktokEventSource],
     integrations: [tiktokIntegration],
     variables: tiktokVariables,
-    filters: [giftDiamondsFilter, giftCountFilter, giftNameFilter],
+    filters: [giftDiamondsFilter, giftCountFilter, giftNameFilter, viewerRoleFilter],
   },
   onLoad: async (context) => {
     service = new TikTokService({

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { MetaKey } from "../events/ids";
 import type { EventMeta } from "./events";
-import { pick } from "./fields";
+import { firstHttpsUrl, pick } from "./fields";
 
 export interface ChatFeedBadge {
   title: string;
@@ -57,16 +57,6 @@ const MAX_BADGES = 4;
 
 const str = (value: unknown): string => (typeof value === "string" ? value : "");
 
-/** Only https URLs are forwarded to the dashboard; the payload is untrusted. */
-function firstHttpsUrl(image: unknown): string | undefined {
-  const urls = pick(image, "urlList");
-  if (!Array.isArray(urls)) {
-    return undefined;
-  }
-  const found = urls.find((u): u is string => typeof u === "string" && u.startsWith("https://"));
-  return found;
-}
-
 const BADGE_TITLES: Record<number, string> = {
   1: "Admin",
   4: "Subscriber",
@@ -109,16 +99,16 @@ export function buildChatFeedItem(
   const displayName = str(meta[MetaKey.displayName]) || username;
   const message = str(meta[MetaKey.message]);
 
-  const isBroadcaster = pick(payload, "userIdentity", "isAnchor") === true;
-  const isMod = pick(payload, "userIdentity", "isModeratorOfAnchor") === true;
-  const isSubscriber = pick(payload, "userIdentity", "isSubscriberOfAnchor") === true;
+  const isBroadcaster = meta[MetaKey.isBroadcaster] === true;
+  const isMod = meta[MetaKey.isModerator] === true;
+  const isSubscriber = meta[MetaKey.isSubscriber] === true;
   const roles = [
     ...(isBroadcaster ? ["broadcaster"] : []),
     ...(isMod ? ["mod"] : []),
     ...(isSubscriber ? ["sub"] : []),
   ];
 
-  const profilePicUrl = firstHttpsUrl(pick(payload, "user", "avatarThumb"));
+  const profilePicUrl = str(meta[MetaKey.profilePictureUrl]) || undefined;
 
   return {
     id,
