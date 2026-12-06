@@ -13,6 +13,7 @@ import { tiktokVariables } from "./variables";
 type Params = {
   username: string;
   eulerApiKey: string;
+  showInChatFeed: boolean;
 };
 
 let service: TikTokService | undefined;
@@ -23,6 +24,7 @@ function toSettings(params: Partial<Params>): ServiceSettings {
   return {
     username: params.username ?? "",
     apiKey: params.eulerApiKey ?? "",
+    showInChatFeed: params.showInChatFeed ?? true,
   };
 }
 
@@ -53,6 +55,14 @@ const plugin: Plugin<Params> = {
       description:
         "Raises the rate limits of the Euler Stream sign server. Leave empty to use the free community limits.",
     },
+    {
+      name: "showInChatFeed",
+      type: "boolean",
+      default: true,
+      title: "Show TikTok chat in the dashboard chat feed",
+      description:
+        "Adds TikTok chat messages (with avatar, badges and a TikTok badge) to Firebot's dashboard chat window. Turn off to only receive them as events.",
+    },
   ],
   registers: {
     eventSources: [tiktokEventSource],
@@ -69,6 +79,7 @@ const plugin: Plugin<Params> = {
       getRetryAfterMs: rateLimitRetryAfterMs,
       notify: (notification) => firebot.notifications.add(notification),
       onConnectionChange: (connected) => integration().setConnected(connected),
+      sendToChatFeed: (item) => firebot.frontendCommunicator.send("chat:new-chat-feed-item", item),
     });
     integration().bind({
       connect: async () => service?.connect(),

@@ -15,11 +15,14 @@ import {
   mapViewerCount,
   parseGiftUpdate,
 } from "./mapping/events";
+import { type ChatFeedItem, buildChatFeedItem } from "./mapping/chat-feed";
 import { GiftStreakTracker } from "./mapping/gift-streaks";
 
 export interface ServiceSettings {
   username: string;
   apiKey: string;
+  /** Show TikTok chat in Firebot's dashboard chat feed. Defaults to on. */
+  showInChatFeed?: boolean;
 }
 
 export interface ServiceDeps {
@@ -35,6 +38,8 @@ export interface ServiceDeps {
   notify?: (notification: ServiceNotification) => void;
   /** Called whenever the connection to TikTok is established or lost. */
   onConnectionChange?: (connected: boolean) => void;
+  /** Adds an item to Firebot's dashboard chat feed. */
+  sendToChatFeed?: (item: ChatFeedItem) => void;
 }
 
 export interface ServiceNotification {
@@ -162,7 +167,11 @@ export class TikTokService {
         }
       });
 
-    on("chat", (p) => this.emit(mapChat(p)));
+    on("chat", (p) => {
+      const event = mapChat(p);
+      this.emit(event);
+      this.showInChatFeed(p, event);
+    });
     on("follow", (p) => this.emit(mapFollow(p)));
     on("share", (p) => this.emit(mapShare(p)));
     on("like", (p) => this.emit(mapLike(p)));
@@ -180,6 +189,20 @@ export class TikTokService {
       this.gifts.flushAll();
       this.emit(mapStreamEnd(this.settings.username));
     });
+  }
+
+  /** Shows a chat message in Firebot's dashboard chat feed. Never throws. */
+  private showInChatFeed(payload: unknown, event: MappedEvent): void {
+    if (!this.deps.sendToChatFeed || this.settings.showInChatFeed === false) {
+      return;
+    }
+    try {
+      this.deps.sendToChatFeed(buildChatFeedItem(payload, event.meta));
+    } catch (error) {
+      this.deps.logger.warn(
+        `Failed to show chat message in the chat feed: ${describeError(error)}`,
+      );
+    }
   }
 
   private emit(event: MappedEvent): void {
