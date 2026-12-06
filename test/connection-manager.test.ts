@@ -14,6 +14,7 @@ function setup(
   overrides: {
     isFatalError?: (e: unknown) => boolean;
     getRetryAfterMs?: (e: unknown) => number | undefined;
+    isOfflineError?: (e: unknown) => boolean;
   } = {},
 ) {
   const connections: FakeConnection[] = [];
@@ -76,13 +77,77 @@ describe("ConnectionManager: connecting", () => {
     await manager.start(OPTIONS);
     await flush();
     expect(manager.state).toBe("waiting-for-live");
-    expect(connections[0]?.calls).toContain("waitUntilLive");
     expect(connections[0]?.calls).not.toContain("connect");
     expect(logger.error).not.toHaveBeenCalled();
 
-    connections[0]?.goLive();
-    await flush();
+    // Still offline at the next check.
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(manager.state).toBe("waiting-for-live");
+    expect(connections[0]?.calls.filter((c) => c === "fetchIsLive")).toHaveLength(2);
+
+    const stream = connections[0];
+    if (stream) {
+      stream.live = true;
+    }
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(manager.state).toBe("connected");
+    expect(connections).toHaveLength(1);
+  });
+
+  it("treats a failing live check as offline: waits instead of reconnecting", async () => {
+    const { manager, connections, prepare, logger, hooks } = setup();
+    prepare.push(
+      (c) => (c.liveError = new Error("Failed to retrieve live status from all sources.")),
+    );
+
+    await manager.start(OPTIONS);
+    await flush();
+    expect(manager.state).toBe("waiting-for-live");
+    expect(hooks.onStateChange).not.toHaveBeenCalledWith("reconnecting");
+
+    await vi.advanceTimersByTimeAsync(3 * 60_000);
+    expect(manager.state).toBe("waiting-for-live");
+    expect(connections).toHaveLength(1);
+    expect(connections[0]?.calls).not.toContain("connect");
+    expect(connections[0]?.calls.filter((c) => c === "fetchIsLive")).toHaveLength(4);
+    // Reported once, not on every poll.
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    expect(logger.warn.mock.calls[0]?.[0]).toContain("Could not check whether @streamer is live");
+
+    const stream = connections[0];
+    if (stream) {
+      stream.liveError = undefined;
+    }
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(manager.state).toBe("connected");
+  });
+
+  it("goes back to waiting when connecting reports the streamer offline", async () => {
+    const offline = new Error("The requested user isn't online :(");
+    const { manager, connections, prepare } = setup({ isOfflineError: (e) => e === offline });
+    prepare.push((c) => (c.connectError = offline));
+
+    await manager.start(OPTIONS);
+    await flush();
+    expect(manager.state).toBe("waiting-for-live");
+    expect(connections).toHaveLength(1);
+
+    const stream = connections[0];
+    if (stream) {
+      stream.connectError = undefined;
+    }
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(manager.state).toBe("connected");
+  });
+
+  it("still fails on a fatal error from the live check", async () => {
+    const fatal = new Error("invalid username");
+    const { manager, prepare } = setup({ isFatalError: (e) => e === fatal });
+    prepare.push((c) => (c.liveError = fatal));
+
+    await manager.start(OPTIONS);
+    await flush();
+    expect(manager.state).toBe("failed");
   });
 });
 

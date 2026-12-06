@@ -245,4 +245,29 @@ describe("TikTokService", () => {
     expect(vi.getTimerCount()).toBe(0);
     expect(events().filter((e) => e.id === EventId.gift)).toHaveLength(0);
   });
+
+  it("reports the toggle as ready when TikTok can't tell whether an offline channel is live", async () => {
+    const changes: boolean[] = [];
+    const notify = vi.fn<(n: { title: string }) => void>();
+    const service = new TikTokService({
+      factory: () => {
+        const c = new FakeConnection();
+        c.liveError = new Error("Failed to retrieve live status from all sources.");
+        return c;
+      },
+      logger: createLogger(),
+      trigger: () => Promise.resolve(),
+      onConnectionChange: (c) => changes.push(c),
+      notify,
+    });
+    await start(service);
+    await flush();
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+
+    expect(service.state).toBe("waiting-for-live");
+    expect(changes.at(-1)).toBe(true);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify.mock.calls[0]?.[0].title).toContain("waiting for stream");
+    await service.dispose();
+  });
 });

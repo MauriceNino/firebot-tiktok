@@ -23,7 +23,6 @@ export interface LiveConnection {
   connect(): Promise<unknown>;
   disconnect(): Promise<void>;
   fetchIsLive(): Promise<boolean>;
-  waitUntilLive(seconds: number, signal: AbortSignal): Promise<void>;
 }
 
 export interface ConnectionOptions {

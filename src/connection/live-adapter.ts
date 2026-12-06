@@ -3,6 +3,7 @@ import {
   SignConfig,
   SignatureRateLimitError,
   TikTokLiveConnection,
+  UserOfflineError,
 } from "tiktok-live-connector";
 import type { ConnectionFactory } from "./types";
 
@@ -63,9 +64,13 @@ export const createLiveConnection: ConnectionFactory = ({ username, apiKey }) =>
     connect: () => connection.connect(),
     disconnect: () => connection.disconnect(),
     fetchIsLive: () => connection.fetchIsLive(),
-    waitUntilLive: (seconds, signal) => connection.waitUntilLive(seconds, signal),
   };
 };
+
+/** The streamer is not live (the stream ended between the live check and connecting). */
+export function isOfflineConnectionError(error: unknown): boolean {
+  return error instanceof UserOfflineError;
+}
 
 /** Errors that no amount of retrying will fix. */
 export function isFatalConnectionError(error: unknown): boolean {

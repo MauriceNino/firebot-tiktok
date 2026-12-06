@@ -3,6 +3,7 @@ import { maybeShowActivityFeedHint } from "./activity-feed-hint";
 import {
   createLiveConnection,
   isFatalConnectionError,
+  isOfflineConnectionError,
   rateLimitRetryAfterMs,
 } from "./connection/live-adapter";
 import { tiktokEventSource } from "./events/event-source";
@@ -77,6 +78,7 @@ const plugin: Plugin<Params> = {
       logger: firebot.logger,
       trigger: (sourceId, eventId, meta) => firebot.events.trigger(sourceId, eventId, meta),
       isFatalError: isFatalConnectionError,
+      isOfflineError: isOfflineConnectionError,
       getRetryAfterMs: rateLimitRetryAfterMs,
       notify: (notification) => firebot.notifications.add(notification),
       onConnectionChange: (connected) => integration().setConnected(connected),

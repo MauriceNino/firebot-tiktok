@@ -7,11 +7,12 @@ type Handler = (payload: unknown) => void;
 export class FakeConnection implements LiveConnection {
   isConnected = false;
   live = true;
+  /** Makes `fetchIsLive` fail, like TikTok often does for offline accounts. */
+  liveError: Error | undefined;
   connectError: Error | undefined;
   /** Order of calls, to assert "listeners before connect()". */
   readonly calls: string[] = [];
   private readonly handlers = new Map<LiveEventName, Handler[]>();
-  private liveResolver: (() => void) | undefined;
 
   on(event: LiveEventName, handler: Handler): void {
     this.calls.push(`on:${event}`);
@@ -41,20 +42,10 @@ export class FakeConnection implements LiveConnection {
 
   fetchIsLive(): Promise<boolean> {
     this.calls.push("fetchIsLive");
+    if (this.liveError) {
+      return Promise.reject(this.liveError);
+    }
     return Promise.resolve(this.live);
-  }
-
-  waitUntilLive(_seconds: number, signal: AbortSignal): Promise<void> {
-    this.calls.push("waitUntilLive");
-    return new Promise((resolve, reject) => {
-      this.liveResolver = resolve;
-      signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
-    });
-  }
-
-  /** Lets a pending `waitUntilLive` resolve. */
-  goLive(): void {
-    this.liveResolver?.();
   }
 
   emit(event: LiveEventName, payload: unknown = {}): void {

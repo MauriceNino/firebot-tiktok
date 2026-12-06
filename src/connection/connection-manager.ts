@@ -36,6 +36,8 @@ export interface ConnectionManagerDeps {
   random?: () => number;
   /** How often to re-check whether an offline streamer went live. */
   liveCheckSeconds?: number;
+  /** Errors meaning "the streamer is not live" (wait for the stream instead of retrying). */
+  isOfflineError?: (error: unknown) => boolean;
 }
 
 const DEFAULT_LIVE_CHECK_SECONDS = 60;
@@ -66,6 +68,8 @@ export class ConnectionManager {
   private options: ConnectionOptions | undefined;
   private attempts = 0;
   private currentState: ConnectionState = "idle";
+  /** Logs a failing live check once per `start()`, not on every poll. */
+  private liveCheckFailureLogged = false;
 
   constructor(private readonly deps: ConnectionManagerDeps) {}
 
@@ -79,6 +83,7 @@ export class ConnectionManager {
     const gen = ++this.generation;
     this.options = options;
     this.attempts = 0;
+    this.liveCheckFailureLogged = false;
     void this.attempt(gen);
   }
 
@@ -130,7 +135,9 @@ export class ConnectionManager {
       void this.scheduleReconnect(gen);
     });
     connection.on("error", (payload) => {
-      if (!this.isCurrent(gen)) {
+      // While waiting for an offline streamer, failed live checks are expected
+      // and reported (once) by `checkLive` instead.
+      if (!this.isCurrent(gen) || this.currentState === "waiting-for-live") {
         return;
       }
       logger.warn(`TikTok connection error: ${describeError(payload, secrets)}`);
@@ -146,22 +153,33 @@ export class ConnectionManager {
     hooks.attach(connection);
 
     try {
-      if (!(await connection.fetchIsLive())) {
-        if (!this.isCurrent(gen)) {
-          return;
+      let live = await this.checkLive(connection, options.username, secrets);
+      for (;;) {
+        if (!live) {
+          if (!this.isCurrent(gen)) {
+            return;
+          }
+          if (this.currentState !== "waiting-for-live") {
+            logger.info(`@${options.username} is not live. Waiting for the stream to start.`);
+            this.setState("waiting-for-live");
+          }
+          await this.waitUntilLive(connection, options.username, secrets, abort.signal);
+          if (!this.isCurrent(gen)) {
+            return;
+          }
+          this.setState("connecting");
         }
-        logger.info(`@${options.username} is not live. Waiting for the stream to start.`);
-        this.setState("waiting-for-live");
-        await connection.waitUntilLive(
-          this.deps.liveCheckSeconds ?? DEFAULT_LIVE_CHECK_SECONDS,
-          abort.signal,
-        );
-        if (!this.isCurrent(gen)) {
-          return;
+        try {
+          await connection.connect();
+          break;
+        } catch (error) {
+          // The live check can say "live" for a stream that just ended.
+          if (!this.isCurrent(gen) || !this.deps.isOfflineError?.(error)) {
+            throw error;
+          }
+          live = false;
         }
-        this.setState("connecting");
       }
-      await connection.connect();
       if (this.isCurrent(gen) && this.currentState !== "connected") {
         this.markConnected();
       }
@@ -180,6 +198,47 @@ export class ConnectionManager {
       logger.warn(`Connecting to TikTok LIVE failed: ${message}`);
       await this.scheduleReconnect(gen, this.deps.getRetryAfterMs?.(error));
     }
+  }
+
+  /**
+   * Whether the streamer is live. TikTok often gives no usable answer for an
+   * offline account (every source the library asks fails), which looks the
+   * same as a broken live check. Both are treated as "not live": the plugin
+   * then waits and checks again, instead of hammering the servers with
+   * reconnects. Fatal errors (e.g. an invalid username) still surface.
+   */
+  private async checkLive(
+    connection: LiveConnection,
+    username: string,
+    secrets: Array<string | undefined>,
+  ): Promise<boolean> {
+    try {
+      return await connection.fetchIsLive();
+    } catch (error) {
+      if (this.deps.isFatalError?.(error)) {
+        throw error;
+      }
+      if (!this.liveCheckFailureLogged) {
+        this.liveCheckFailureLogged = true;
+        this.deps.logger.warn(
+          `Could not check whether @${username} is live (${describeError(error, secrets)}). This usually means the account is offline. Treating it as not live and checking again periodically.`,
+        );
+      }
+      return false;
+    }
+  }
+
+  /** Polls until the streamer is live. Rejects when `signal` aborts. */
+  private async waitUntilLive(
+    connection: LiveConnection,
+    username: string,
+    secrets: Array<string | undefined>,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const delayMs = (this.deps.liveCheckSeconds ?? DEFAULT_LIVE_CHECK_SECONDS) * 1000;
+    do {
+      await abortableDelay(delayMs, signal);
+    } while (!(await this.checkLive(connection, username, secrets)));
   }
 
   private markConnected(): void {
@@ -275,4 +334,22 @@ function describeDisconnect(payload: unknown): string {
     return typeof code === "number" ? `code ${code}: ${text}` : text;
   }
   return "no reason given";
+}
+
+function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new Error("aborted"));
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new Error("aborted"));
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
 }

@@ -31,6 +31,8 @@ export interface ServiceDeps {
   /** Triggers a Firebot event, e.g. `firebot.events.trigger`. */
   trigger: (sourceId: string, eventId: string, meta: Record<string, unknown>) => Promise<void>;
   isFatalError?: (error: unknown) => boolean;
+  /** Errors meaning the streamer is not live, e.g. `UserOfflineError`. */
+  isOfflineError?: (error: unknown) => boolean;
   getRetryAfterMs?: (error: unknown) => number | undefined;
   stableAfterMs?: number;
   random?: () => number;
@@ -64,6 +66,8 @@ export class TikTokService {
   private readonly gifts: GiftStreakTracker;
   private settings: ServiceSettings = { username: "", apiKey: "" };
   private lastViewerCount = -1;
+  /** The "waiting for stream" notification is shown once per connect. */
+  private waitingNotified = false;
 
   constructor(private readonly deps: ServiceDeps) {
     this.gifts = new GiftStreakTracker((event) => this.emit(event));
@@ -71,12 +75,21 @@ export class TikTokService {
       factory: deps.factory,
       logger: deps.logger,
       ...(deps.isFatalError ? { isFatalError: deps.isFatalError } : {}),
+      ...(deps.isOfflineError ? { isOfflineError: deps.isOfflineError } : {}),
       ...(deps.getRetryAfterMs ? { getRetryAfterMs: deps.getRetryAfterMs } : {}),
       ...(deps.stableAfterMs === undefined ? {} : { stableAfterMs: deps.stableAfterMs }),
       ...(deps.random ? { random: deps.random } : {}),
       hooks: {
         attach: (connection) => this.attach(connection),
-        onStateChange: (state) => this.deps.onConnectionChange?.(state === "connected"),
+        onStateChange: (state) => {
+          // Waiting for an offline streamer counts as "ready" for Firebot's
+          // toggle; otherwise it spins until the stream starts.
+          this.deps.onConnectionChange?.(state === "connected" || state === "waiting-for-live");
+          if (state === "waiting-for-live" && !this.waitingNotified) {
+            this.waitingNotified = true;
+            this.notifyWaitingForLive();
+          }
+        },
         onFatalError: (message) => {
           try {
             this.deps.notify?.({
@@ -98,6 +111,18 @@ export class TikTokService {
         },
       },
     });
+  }
+
+  private notifyWaitingForLive(): void {
+    try {
+      this.deps.notify?.({
+        title: "TikTok LIVE: waiting for stream",
+        message: `@${this.settings.username} is not live. The plugin is ready and keeps checking in the background.`,
+        type: "info",
+      });
+    } catch (error) {
+      this.deps.logger.warn(`Failed to show notification: ${describeError(error)}`);
+    }
   }
 
   get state() {
@@ -125,6 +150,7 @@ export class TikTokService {
       this.deps.logger.warn("No TikTok username configured. Set one in the plugin settings.");
       return;
     }
+    this.waitingNotified = false;
     await this.manager.start({ username, apiKey: apiKey || undefined });
   }
 
