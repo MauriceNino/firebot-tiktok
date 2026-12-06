@@ -18,6 +18,7 @@ type Params = {
   username: string;
   eulerApiKey: string;
   showInChatFeed: boolean;
+  disabledEvents: string[];
 };
 
 let service: TikTokService | undefined;
@@ -30,6 +31,7 @@ function toSettings(params: Partial<Params>): ServiceSettings {
     username: params.username ?? "",
     apiKey: params.eulerApiKey ?? "",
     showInChatFeed: params.showInChatFeed ?? true,
+    disabledEvents: Array.isArray(params.disabledEvents) ? params.disabledEvents : [],
   };
 }
 
@@ -67,6 +69,17 @@ const plugin: Plugin<Params> = {
       title: "Show TikTok chat in the dashboard chat feed",
       description:
         "Adds TikTok chat messages (with avatar, badges and a TikTok badge) to Firebot's dashboard chat window. Turn off to only receive them as events.",
+    },
+    {
+      name: "disabledEvents",
+      type: "multiselect",
+      default: [],
+      title: "Turned-off events",
+      description:
+        "TikTok events that should NOT fire in Firebot, e.g. busy ones like Like or Viewer Joined you don't use. Everything not selected here fires.",
+      settings: {
+        options: tiktokEventSource.events.map((event) => ({ id: event.id, name: event.name })),
+      },
     },
   ],
   registers: {

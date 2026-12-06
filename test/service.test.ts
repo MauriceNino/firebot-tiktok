@@ -322,4 +322,28 @@ describe("TikTokService", () => {
       EventId.superFan,
     ]);
   });
+
+  it("does not trigger turned-off events", async () => {
+    const { service, connections, events } = setup();
+    await service.configure({ ...settings, disabledEvents: [EventId.like] });
+    await service.connect();
+    await flush();
+    connections[0]?.emit("like", { user: defaultUser, count: 4, total: "4" });
+    connections[0]?.emit("follow", { user: defaultUser });
+    await flush();
+    expect(events().map((e) => e.id)).toEqual([EventId.connected, EventId.follow]);
+  });
+
+  it("applies event options without reconnecting", async () => {
+    const { service, connections, events } = setup();
+    await start(service);
+    await flush();
+    await service.configure({ ...settings, disabledEvents: [EventId.follow] });
+    await flush();
+    expect(connections).toHaveLength(1);
+    expect(service.state).toBe("connected");
+    connections[0]?.emit("follow", { user: defaultUser });
+    await flush();
+    expect(events().map((e) => e.id)).toEqual([EventId.connected]);
+  });
 });

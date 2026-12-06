@@ -32,10 +32,20 @@ describe("plugin definition", () => {
       "username",
       "eulerApiKey",
       "showInChatFeed",
+      "disabledEvents",
     ]);
     expect(plugin.onLoad).toBeTypeOf("function");
     expect(plugin.onUnload).toBeTypeOf("function");
     expect(plugin.onParameterUpdate).toBeTypeOf("function");
+  });
+
+  it("offers every event in the turned-off events list, none selected by default", () => {
+    const param = plugin.parametersSchema?.find((p) => p.name === "disabledEvents") as
+      | { default: string[]; settings: { options: Array<{ id: string }> } }
+      | undefined;
+    expect(param?.default).toEqual([]);
+    const source = (plugin.registers?.eventSources ?? [])[0] as { events: Array<{ id: string }> };
+    expect(param?.settings.options.map((o) => o.id)).toEqual(source.events.map((e) => e.id));
   });
 
   it("stores the API key in a password field with an empty default", () => {

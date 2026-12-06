@@ -36,6 +36,8 @@ export interface ServiceSettings {
   apiKey: string;
   /** Show TikTok chat in Firebot's dashboard chat feed. Defaults to on. */
   showInChatFeed?: boolean;
+  /** Event ids (e.g. `like`) that are not triggered in Firebot. */
+  disabledEvents?: readonly string[];
 }
 
 export interface ServiceDeps {
@@ -152,14 +154,23 @@ export class TikTokService {
   }
 
   /**
-   * Applies new settings. If a connection was running (or trying to), it is
-   * restarted with the new settings; otherwise nothing connects until Firebot's
-   * connection toggle asks for it.
+   * Applies new settings. If the username or API key changed and a connection
+   * was running (or trying to), it is restarted with them; otherwise nothing
+   * connects until Firebot's connection toggle asks for it. Other settings
+   * apply immediately without reconnecting.
    */
   async configure(settings: ServiceSettings): Promise<void> {
+    const next = { ...settings, username: normalizeUsername(settings.username) };
+    const connectionChanged =
+      next.username !== this.settings.username || next.apiKey !== this.settings.apiKey;
+    if (!connectionChanged) {
+      // Only event options changed: apply them without dropping the stream.
+      this.settings = next;
+      return;
+    }
     const wasActive = this.manager.state !== "idle";
     await this.stopAndReport("settings changed");
-    this.settings = { ...settings, username: normalizeUsername(settings.username) };
+    this.settings = next;
     if (wasActive) {
       await this.connect();
     }
@@ -285,6 +296,9 @@ export class TikTokService {
   }
 
   private emit(event: MappedEvent): void {
+    if (this.settings.disabledEvents?.includes(event.eventId)) {
+      return;
+    }
     this.deps.trigger(EVENT_SOURCE_ID, event.eventId, event.meta).catch((error: unknown) => {
       this.deps.logger.warn(`Failed to trigger "${event.eventId}": ${describeError(error)}`);
     });

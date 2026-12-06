@@ -24,12 +24,13 @@ To update, install the newer `tiktokLive.js` over the old one.
 
 ## Configuration
 
-| Setting                  | Description                                                                                                                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **TikTok username**      | The account to read, without the `@`. A pasted `@name` or `tiktok.com/@name` link also works.                                                                                               |
-| **Euler Stream API key** | Optional. Raises the rate limits of the Euler Stream sign server. Leave empty to use the free community limits. Stored in Firebot's plugin settings; the plugin never writes it to the log. |
+| Setting                  | Description                                                                                                                                                                                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **TikTok username**      | The account to read, without the `@`. A pasted `@name` or `tiktok.com/@name` link also works.                                                                                                                                                                             |
+| **Euler Stream API key** | Optional. Raises the rate limits of the Euler Stream sign server. Leave empty to use the free community limits. Stored in Firebot's plugin settings; the plugin never writes it to the log.                                                                               |
+| **Turned-off events**    | TikTok events that should not fire in Firebot, e.g. busy ones like Like or Viewer Joined that you don't use. Everything not selected fires, including events added by future plugin versions. The dashboard chat feed still shows chat even with Chat Message turned off. |
 
-Connecting and disconnecting is done with the **TikTok LIVE** toggle in Firebot's Connection Panel (the plugin registers itself there). Tick **Sidebar controlled** on it to have the sidebar's connect button, and Firebot's connect-on-launch setting, include it. Changing the settings above restarts a running connection; a disconnected plugin stays disconnected.
+Connecting and disconnecting is done with the **TikTok LIVE** toggle in Firebot's Connection Panel (the plugin registers itself there). Tick **Sidebar controlled** on it to have the sidebar's connect button, and Firebot's connect-on-launch setting, include it. Changing the username or API key restarts a running connection; a disconnected plugin stays disconnected. The other settings apply immediately without reconnecting.
 
 If the streamer is **not live**, the plugin waits and connects automatically once they go live. If the connection drops, it reconnects with exponential backoff (starting at a few seconds, capped at 5 minutes). The backoff only resets once a connection has stayed up for 45 seconds, and if the sign server rate-limits you, the plugin waits at least as long as the server asks.
 
