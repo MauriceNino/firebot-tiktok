@@ -29,6 +29,7 @@ To update, install the newer `tiktokLive.js` over the old one.
 | **TikTok username**      | The account to read, without the `@`. A pasted `@name` or `tiktok.com/@name` link also works.                                                                                                                                                                             |
 | **Euler Stream API key** | Optional. Raises the rate limits of the Euler Stream sign server. Leave empty to use the free community limits. Stored in Firebot's plugin settings; the plugin never writes it to the log.                                                                               |
 | **Turned-off events**    | TikTok events that should not fire in Firebot, e.g. busy ones like Like or Viewer Joined that you don't use. Everything not selected fires, including events added by future plugin versions. The dashboard chat feed still shows chat even with Chat Message turned off. |
+| **Gift streak timeout**  | Seconds a gift streak may stay silent before **Gift** fires anyway, if TikTok never reports the end of the streak. 1 to 120, default 10. Lower means faster alerts, but a viewer who pauses longer than this mid-streak can then trigger Gift twice.                      |
 
 Connecting and disconnecting is done with the **TikTok LIVE** toggle in Firebot's Connection Panel (the plugin registers itself there). Tick **Sidebar controlled** on it to have the sidebar's connect button, and Firebot's connect-on-launch setting, include it. Changing the username or API key restarts a running connection; a disconnected plugin stays disconnected. The other settings apply immediately without reconnecting.
 
@@ -73,7 +74,7 @@ TikTok sends repeated updates while a viewer keeps tapping a streakable gift ("R
 - **Gift** fires **once, when the streak ends**, with the final count. Use this for "thank you" messages and anything that should happen once per gift. Non-streakable gifts fire this event immediately.
 - **Gift Streak Update** fires on **every update while the streak is running**, with the running count (1, 2, 3 ...). Use this for live reactions, such as a counter. It is not fired for the closing update or for non-streakable gifts.
 
-If TikTok never sends the closing update (dropped message, connection loss), the **Gift** event is emitted after 10 seconds of silence, or when the connection drops or the stream ends, so a gift is not lost.
+If TikTok never sends the closing update (dropped message, connection loss), the **Gift** event is emitted after 10 seconds of silence (adjustable with the **Gift streak timeout** setting), or when the connection drops or the stream ends, so a gift is not lost.
 
 ### Battles
 

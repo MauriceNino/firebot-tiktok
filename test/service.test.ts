@@ -346,4 +346,18 @@ describe("TikTokService", () => {
     await flush();
     expect(events().map((e) => e.id)).toEqual([EventId.connected]);
   });
+
+  it("uses the configured gift streak timeout", async () => {
+    const { service, connections, events } = setup();
+    await service.configure({ ...settings, giftStreakTimeoutMs: 3_000 });
+    await service.connect();
+    await flush();
+    connections[0]?.emit("gift", payloads.gift({ repeatCount: 2 }));
+    await vi.advanceTimersByTimeAsync(2_900);
+    expect(events().filter((e) => e.id === EventId.gift)).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(200);
+    const gifts = events().filter((e) => e.id === EventId.gift);
+    expect(gifts).toHaveLength(1);
+    expect(gifts[0]?.meta[MetaKey.giftCount]).toBe(2);
+  });
 });

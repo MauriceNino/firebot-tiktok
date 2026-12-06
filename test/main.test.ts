@@ -33,6 +33,7 @@ describe("plugin definition", () => {
       "eulerApiKey",
       "showInChatFeed",
       "disabledEvents",
+      "giftStreakTimeoutSeconds",
     ]);
     expect(plugin.onLoad).toBeTypeOf("function");
     expect(plugin.onUnload).toBeTypeOf("function");

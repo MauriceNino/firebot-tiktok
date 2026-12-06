@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventId, MetaKey } from "../src/events/ids";
 import { type MappedEvent, parseGiftUpdate } from "../src/mapping/events";
-import { GiftStreakTracker } from "../src/mapping/gift-streaks";
+import { GiftStreakTracker, streakIdleMsFromSeconds } from "../src/mapping/gift-streaks";
 import { payloads } from "./helpers";
 
 const IDLE_MS = 10_000;
@@ -159,5 +159,21 @@ describe("GiftStreakTracker", () => {
     vi.advanceTimersByTime(IDLE_MS * 2);
     expect(emitted).toHaveLength(0);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("streakIdleMsFromSeconds", () => {
+  it.each([
+    [10, 10_000],
+    [2.5, 2_500],
+    [0, 1_000],
+    [-5, 1_000],
+    [9999, 120_000],
+    ["15", 15_000],
+    ["", 10_000],
+    [undefined, 10_000],
+    [Number.NaN, 10_000],
+  ])("%j -> %j ms", (input, expected) => {
+    expect(streakIdleMsFromSeconds(input)).toBe(expected);
   });
 });

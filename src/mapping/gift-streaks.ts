@@ -7,6 +7,18 @@ import { type GiftUpdate, type MappedEvent, mapGift } from "./events";
  * long, so a gift is never silently lost.
  */
 export const DEFAULT_STREAK_IDLE_MS = 10_000;
+/** Bounds for the user-configurable idle timeout. */
+export const MIN_STREAK_IDLE_MS = 1_000;
+export const MAX_STREAK_IDLE_MS = 120_000;
+
+/** Turns a user-entered number of seconds into a safe idle timeout. */
+export function streakIdleMsFromSeconds(seconds: unknown): number {
+  const n = typeof seconds === "number" ? seconds : Number(seconds);
+  if (!Number.isFinite(n) || (typeof seconds === "string" && seconds.trim() === "")) {
+    return DEFAULT_STREAK_IDLE_MS;
+  }
+  return Math.min(MAX_STREAK_IDLE_MS, Math.max(MIN_STREAK_IDLE_MS, Math.round(n * 1000)));
+}
 
 interface PendingStreak {
   latest: GiftUpdate;
@@ -30,8 +42,13 @@ export class GiftStreakTracker {
 
   constructor(
     private readonly emit: (event: MappedEvent) => void,
-    private readonly idleMs: number = DEFAULT_STREAK_IDLE_MS,
+    private idleMs: number = DEFAULT_STREAK_IDLE_MS,
   ) {}
+
+  /** Applies to updates from now on; running timers keep their deadline. */
+  setIdleMs(idleMs: number): void {
+    this.idleMs = idleMs;
+  }
 
   handle(update: GiftUpdate): void {
     if (!update.streakable) {

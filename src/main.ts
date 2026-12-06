@@ -11,6 +11,12 @@ import { createConnectionEffect } from "./effects";
 import { tiktokEventSource } from "./events/event-source";
 import { tiktokFilters } from "./events/filters";
 import { tiktokController, tiktokIntegration } from "./integration";
+import {
+  DEFAULT_STREAK_IDLE_MS,
+  MAX_STREAK_IDLE_MS,
+  MIN_STREAK_IDLE_MS,
+  streakIdleMsFromSeconds,
+} from "./mapping/gift-streaks";
 import { TikTokService, type ServiceSettings } from "./service";
 import { tiktokVariables } from "./variables";
 
@@ -19,6 +25,7 @@ type Params = {
   eulerApiKey: string;
   showInChatFeed: boolean;
   disabledEvents: string[];
+  giftStreakTimeoutSeconds: number;
 };
 
 let service: TikTokService | undefined;
@@ -32,6 +39,7 @@ function toSettings(params: Partial<Params>): ServiceSettings {
     apiKey: params.eulerApiKey ?? "",
     showInChatFeed: params.showInChatFeed ?? true,
     disabledEvents: Array.isArray(params.disabledEvents) ? params.disabledEvents : [],
+    giftStreakTimeoutMs: streakIdleMsFromSeconds(params.giftStreakTimeoutSeconds),
   };
 }
 
@@ -80,6 +88,14 @@ const plugin: Plugin<Params> = {
       settings: {
         options: tiktokEventSource.events.map((event) => ({ id: event.id, name: event.name })),
       },
+    },
+    {
+      name: "giftStreakTimeoutSeconds",
+      type: "number",
+      default: DEFAULT_STREAK_IDLE_MS / 1000,
+      title: "Gift streak timeout (seconds)",
+      description: `If TikTok never reports the end of a gift streak, the Gift event fires after this many seconds without a new update. Lower = faster alerts, but a slow streak may then fire twice. ${MIN_STREAK_IDLE_MS / 1000}-${MAX_STREAK_IDLE_MS / 1000}, default ${DEFAULT_STREAK_IDLE_MS / 1000}.`,
+      validation: { min: MIN_STREAK_IDLE_MS / 1000, max: MAX_STREAK_IDLE_MS / 1000 },
     },
   ],
   registers: {

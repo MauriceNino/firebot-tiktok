@@ -19,7 +19,7 @@ import { type ChatFeedItem, buildChatFeedItem } from "./mapping/chat-feed";
 import { pick } from "./mapping/fields";
 import { BattleTracker } from "./mapping/battles";
 import { ChatHistory } from "./mapping/chat-history";
-import { GiftStreakTracker } from "./mapping/gift-streaks";
+import { DEFAULT_STREAK_IDLE_MS, GiftStreakTracker } from "./mapping/gift-streaks";
 import {
   MEMBER_ACTION_SUBSCRIBED,
   mapEmote,
@@ -38,6 +38,8 @@ export interface ServiceSettings {
   showInChatFeed?: boolean;
   /** Event ids (e.g. `like`) that are not triggered in Firebot. */
   disabledEvents?: readonly string[];
+  /** How long a gift streak may stay silent before it is emitted anyway. */
+  giftStreakTimeoutMs?: number;
 }
 
 export interface ServiceDeps {
@@ -161,6 +163,7 @@ export class TikTokService {
    */
   async configure(settings: ServiceSettings): Promise<void> {
     const next = { ...settings, username: normalizeUsername(settings.username) };
+    this.gifts.setIdleMs(next.giftStreakTimeoutMs ?? DEFAULT_STREAK_IDLE_MS);
     const connectionChanged =
       next.username !== this.settings.username || next.apiKey !== this.settings.apiKey;
     if (!connectionChanged) {
