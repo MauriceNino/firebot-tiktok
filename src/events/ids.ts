@@ -42,6 +42,7 @@ export const MetaKey = {
   messageHtml: "tiktokMessageHtml",
   giftName: "tiktokGiftName",
   giftId: "tiktokGiftId",
+  giftImageUrl: "tiktokGiftImageUrl",
   giftCount: "tiktokGiftCount",
   diamondsPerGift: "tiktokDiamondsPerGift",
   diamonds: "tiktokDiamonds",

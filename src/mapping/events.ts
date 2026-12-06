@@ -1,5 +1,5 @@
 import { EventId, type EventIdValue, MetaKey } from "../events/ids";
-import { asCount, asId, asString, pick } from "./fields";
+import { asCount, asId, asString, firstHttpsUrl, pick } from "./fields";
 import { MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH, escapeHtml, sanitizeText } from "./text";
 import { ViewerRole, mapViewerDetails } from "./viewer";
 
@@ -16,6 +16,8 @@ export interface GiftUpdate {
   giftId: string;
   groupId: string;
   giftName: string;
+  /** https URL of the gift's picture, or empty. */
+  giftImageUrl: string;
   diamondsPerGift: number;
   /** Cumulative repeat count of the streak at this update (>= 1). */
   repeatCount: number;
@@ -126,6 +128,10 @@ export function parseGiftUpdate(payload: unknown): GiftUpdate {
     giftId,
     groupId: asId(pick(payload, "groupId")),
     giftName: sanitizeText(rawName, MAX_NAME_LENGTH) || (giftId ? `Gift #${giftId}` : "Gift"),
+    giftImageUrl:
+      firstHttpsUrl(pick(payload, "gift", "image")) ??
+      firstHttpsUrl(pick(payload, "gift", "icon")) ??
+      "",
     diamondsPerGift: asCount(pick(payload, "gift", "diamondCount")),
     repeatCount: Math.max(1, asCount(pick(payload, "repeatCount"))),
     streakable: hasGift && pick(payload, "gift", "type") === 1,
@@ -149,6 +155,7 @@ export function mapGift(
       ...update.user,
       [MetaKey.giftName]: update.giftName,
       [MetaKey.giftId]: update.giftId,
+      [MetaKey.giftImageUrl]: update.giftImageUrl,
       [MetaKey.giftCount]: count,
       [MetaKey.diamondsPerGift]: update.diamondsPerGift,
       [MetaKey.diamonds]: update.diamondsPerGift * count,

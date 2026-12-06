@@ -4,6 +4,7 @@ import {
   mapChat,
   mapDisconnected,
   mapFollow,
+  mapGift,
   mapLike,
   mapMemberJoin,
   mapShare,
@@ -141,6 +142,24 @@ describe("gift parsing", () => {
       streakable: true,
       repeatEnd: true,
     });
+  });
+
+  it("reads an https gift picture and the gift id into the event", () => {
+    const update = parseGiftUpdate(
+      payloads.gift({
+        gift: {
+          name: "Rose",
+          diamondCount: 1,
+          type: 1,
+          image: { urlList: ["http://insecure/rose.png", "https://cdn/rose.png"] },
+        },
+      }),
+    );
+    expect(update.giftImageUrl).toBe("https://cdn/rose.png");
+    const { meta } = mapGift(update, 2);
+    expect(meta[MetaKey.giftImageUrl]).toBe("https://cdn/rose.png");
+    expect(meta[MetaKey.giftId]).toBe("5655");
+    expect(parseGiftUpdate(payloads.gift()).giftImageUrl).toBe("");
   });
 
   it("treats other gift types as non-streakable", () => {

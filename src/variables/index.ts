@@ -153,6 +153,21 @@ const specs: readonly VariableSpec[] = [
     events: [EventId.gift, EventId.giftStreak],
   },
   {
+    handle: "tiktokGiftId",
+    description:
+      "The numeric TikTok id of the gift, as text. Stable across languages, unlike the name.",
+    metaKey: MetaKey.giftId,
+    type: "text",
+    events: [EventId.gift, EventId.giftStreak],
+  },
+  {
+    handle: "tiktokGiftImageUrl",
+    description: "An https URL of the gift's picture, or empty if TikTok did not send one.",
+    metaKey: MetaKey.giftImageUrl,
+    type: "text",
+    events: [EventId.gift, EventId.giftStreak],
+  },
+  {
     handle: "tiktokGiftCount",
     description:
       "How many of the gift were sent: the final count on Gift, the running count on Gift Streak Update.",
