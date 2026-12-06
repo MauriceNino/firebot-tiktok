@@ -41,6 +41,22 @@ const sampleUser = {
   [MetaKey.gifterLevel]: 12,
 };
 
+const samplePoll = {
+  [MetaKey.pollId]: "7000000000000000000",
+  [MetaKey.pollTitle]: "Next game?",
+  [MetaKey.pollOptions]: "Yes: 12, No: 5",
+  [MetaKey.pollTotalVotes]: 17,
+  [MetaKey.pollWinner]: "Yes",
+};
+
+const sampleBattle = {
+  [MetaKey.battleId]: "7000000000000000000",
+  [MetaKey.battleOpponents]: "Other Streamer",
+  [MetaKey.battleScore]: 1200,
+  [MetaKey.battleOpponentScore]: 800,
+  [MetaKey.battleResult]: "",
+};
+
 const events: EventDefinition[] = [
   {
     id: EventId.chatMessage,
@@ -50,6 +66,7 @@ const events: EventDefinition[] = [
       ...sampleUser,
       [MetaKey.message]: "Hello from TikTok!",
       [MetaKey.messageHtml]: "Hello from TikTok!",
+      [MetaKey.messageId]: "7000000000000000000",
     },
     activityFeed: {
       icon: "fad fa-comment",
@@ -176,6 +193,172 @@ const events: EventDefinition[] = [
       icon: "fad fa-unlink",
       getMessage: (d) =>
         `Disconnected from TikTok LIVE of @${text(d, MetaKey.streamerUsername)} (${text(d, MetaKey.disconnectReason)})`,
+    },
+  },
+  {
+    id: EventId.subscribe,
+    name: "Subscribe",
+    description: "When someone subscribes to the streamer.",
+    manualMetadata: { ...sampleUser, [MetaKey.subscribeMonths]: 1 },
+    activityFeed: {
+      icon: "fad fa-star",
+      getMessage: (d) => `${who(d)} subscribed (month ${text(d, MetaKey.subscribeMonths, "1")})`,
+    },
+  },
+  {
+    id: EventId.superFan,
+    name: "Super Fan",
+    description: "When someone becomes a Super Fan of the streamer.",
+    manualMetadata: sampleUser,
+    activityFeed: { icon: "fad fa-crown", getMessage: (d) => `${who(d)} became a Super Fan` },
+  },
+  {
+    id: EventId.emote,
+    name: "Emote",
+    description: "When someone sends a sticker / subscriber emote on its own in chat.",
+    manualMetadata: {
+      ...sampleUser,
+      [MetaKey.emoteId]: "7000000000000000000",
+      [MetaKey.emoteImageUrl]: "",
+    },
+    activityFeed: { icon: "fad fa-smile", getMessage: (d) => `${who(d)} sent an emote` },
+  },
+  {
+    id: EventId.question,
+    name: "Question",
+    description: "When someone asks a question with TikTok's Q&A feature.",
+    manualMetadata: {
+      ...sampleUser,
+      [MetaKey.message]: "What game is this?",
+      [MetaKey.messageHtml]: "What game is this?",
+      [MetaKey.questionId]: "7000000000000000000",
+    },
+    activityFeed: {
+      icon: "fad fa-question-circle",
+      getMessage: (d) => `${who(d)} asked: ${text(d, MetaKey.message)}`,
+    },
+  },
+  {
+    id: EventId.pollStart,
+    name: "Poll Started",
+    description: "When a poll starts in the stream.",
+    manualMetadata: {
+      ...samplePoll,
+      [MetaKey.pollOptions]: "Yes: 0, No: 0",
+      [MetaKey.pollTotalVotes]: 0,
+      [MetaKey.pollWinner]: "",
+    },
+    activityFeed: {
+      icon: "fad fa-poll",
+      getMessage: (d) => `Poll started: ${text(d, MetaKey.pollTitle, "untitled")}`,
+    },
+  },
+  {
+    id: EventId.pollUpdate,
+    name: "Poll Votes Update",
+    description: "When the votes of a running poll change.",
+    manualMetadata: samplePoll,
+    activityFeed: {
+      icon: "fad fa-poll",
+      getMessage: (d) => `Poll: ${text(d, MetaKey.pollOptions)}`,
+      excludeFromChatFeed: true,
+    },
+  },
+  {
+    id: EventId.pollEnd,
+    name: "Poll Ended",
+    description: "When a poll ends. $tiktokPollWinner holds the option(s) with the most votes.",
+    manualMetadata: samplePoll,
+    activityFeed: {
+      icon: "fad fa-poll-h",
+      getMessage: (d) =>
+        `Poll ended: ${text(d, MetaKey.pollTitle, "untitled")}, winner: ${text(d, MetaKey.pollWinner, "none")}`,
+    },
+  },
+  {
+    id: EventId.messagePinned,
+    name: "Message Pinned",
+    description: "When the streamer or a moderator pins a message.",
+    manualMetadata: {
+      ...sampleUser,
+      [MetaKey.message]: "Hello from TikTok!",
+      [MetaKey.messageHtml]: "Hello from TikTok!",
+      [MetaKey.messageId]: "7000000000000000000",
+    },
+    activityFeed: {
+      icon: "fad fa-thumbtack",
+      getMessage: (d) => `Pinned message by ${who(d)}: ${text(d, MetaKey.message)}`,
+      excludeFromChatFeed: true,
+    },
+  },
+  {
+    id: EventId.messageDeleted,
+    name: "Chat Message Deleted",
+    description:
+      "When a moderator deletes a chat message (or all messages of a viewer). Only fires for messages received in this session, up to the last 500.",
+    manualMetadata: {
+      ...sampleUser,
+      [MetaKey.message]: "Hello from TikTok!",
+      [MetaKey.messageHtml]: "Hello from TikTok!",
+      [MetaKey.messageId]: "7000000000000000000",
+    },
+    activityFeed: {
+      icon: "fad fa-trash",
+      getMessage: (d) => `Message of ${who(d)} deleted: ${text(d, MetaKey.message)}`,
+      excludeFromChatFeed: true,
+    },
+  },
+  {
+    id: EventId.battleStart,
+    name: "Battle Started",
+    description: "When a LIVE battle (match) with other streamers starts.",
+    manualMetadata: { ...sampleBattle, [MetaKey.battleScore]: 0, [MetaKey.battleOpponentScore]: 0 },
+    activityFeed: {
+      icon: "fad fa-swords",
+      getMessage: (d) =>
+        `Battle started against ${text(d, MetaKey.battleOpponents, "another streamer")}`,
+    },
+  },
+  {
+    id: EventId.battleUpdate,
+    name: "Battle Score Update",
+    description: "When the score of a running battle changes.",
+    manualMetadata: sampleBattle,
+    activityFeed: {
+      icon: "fad fa-swords",
+      getMessage: (d) =>
+        `Battle score ${text(d, MetaKey.battleScore, "0")} : ${text(d, MetaKey.battleOpponentScore, "0")}`,
+      excludeFromChatFeed: true,
+    },
+  },
+  {
+    id: EventId.battleEnd,
+    name: "Battle Ended",
+    description:
+      'When a battle ends. $tiktokBattleResult is "win", "lose" or "draw" from the streamer\'s point of view.',
+    manualMetadata: { ...sampleBattle, [MetaKey.battleResult]: "win" },
+    activityFeed: {
+      icon: "fad fa-flag-checkered",
+      getMessage: (d) =>
+        `Battle against ${text(d, MetaKey.battleOpponents, "another streamer")} ended: ${text(d, MetaKey.battleResult, "unknown")} (${text(d, MetaKey.battleScore, "0")} : ${text(d, MetaKey.battleOpponentScore, "0")})`,
+    },
+  },
+  {
+    id: EventId.goalUpdate,
+    name: "Goal Update",
+    description: "When the progress of the stream's LIVE goal changes.",
+    manualMetadata: {
+      [MetaKey.goalDescription]: "Road to 1000 roses",
+      [MetaKey.goalProgress]: 250,
+      [MetaKey.goalTarget]: 1000,
+      [MetaKey.goalCompleted]: false,
+      [MetaKey.goalContributor]: "example_viewer",
+    },
+    activityFeed: {
+      icon: "fad fa-bullseye-arrow",
+      getMessage: (d) =>
+        `Goal ${text(d, MetaKey.goalDescription)}: ${text(d, MetaKey.goalProgress, "0")} / ${text(d, MetaKey.goalTarget, "0")}`,
+      excludeFromChatFeed: true,
     },
   },
 ];

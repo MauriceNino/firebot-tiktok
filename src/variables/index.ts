@@ -1,5 +1,5 @@
 import firebot, { type ReplaceVariable } from "@crowbartools/firebot-types";
-import { EventId, type EventIdValue, MetaKey, fullEventId } from "../events/ids";
+import { EventId, type EventIdValue, MetaKey, VIEWER_EVENTS, fullEventId } from "../events/ids";
 
 interface VariableSpec {
   handle: string;
@@ -9,15 +9,15 @@ interface VariableSpec {
   events: readonly EventIdValue[];
 }
 
-const USER_EVENTS = [
+const USER_EVENTS = VIEWER_EVENTS;
+const TEXT_EVENTS = [
   EventId.chatMessage,
-  EventId.gift,
-  EventId.giftStreak,
-  EventId.follow,
-  EventId.share,
-  EventId.like,
-  EventId.memberJoin,
+  EventId.question,
+  EventId.messagePinned,
+  EventId.messageDeleted,
 ] as const;
+const POLL_EVENTS = [EventId.pollStart, EventId.pollUpdate, EventId.pollEnd] as const;
+const BATTLE_EVENTS = [EventId.battleStart, EventId.battleUpdate, EventId.battleEnd] as const;
 
 const specs: readonly VariableSpec[] = [
   {
@@ -132,10 +132,10 @@ const specs: readonly VariableSpec[] = [
   {
     handle: "tiktokMessage",
     description:
-      "The chat message as plain text (control characters removed, length capped). Viewer-supplied and NOT HTML-escaped: for HTML use $tiktokMessageHtml.",
+      "The chat message (or question, pinned or deleted message) as plain text (control characters removed, length capped). Viewer-supplied and NOT HTML-escaped: for HTML use $tiktokMessageHtml.",
     metaKey: MetaKey.message,
     type: "text",
-    events: [EventId.chatMessage],
+    events: TEXT_EVENTS,
   },
   {
     handle: "tiktokMessageHtml",
@@ -143,7 +143,150 @@ const specs: readonly VariableSpec[] = [
       "The chat message with HTML special characters escaped (& < > \" ' `). Safe to place inside HTML such as an overlay.",
     metaKey: MetaKey.messageHtml,
     type: "text",
-    events: [EventId.chatMessage],
+    events: TEXT_EVENTS,
+  },
+  {
+    handle: "tiktokMessageId",
+    description: "TikTok's id of the chat message, as text.",
+    metaKey: MetaKey.messageId,
+    type: "text",
+    events: [EventId.chatMessage, EventId.messagePinned, EventId.messageDeleted],
+  },
+  {
+    handle: "tiktokSubscribeMonths",
+    description: "For how many months the viewer has subscribed (1 for a new subscription).",
+    metaKey: MetaKey.subscribeMonths,
+    type: "number",
+    events: [EventId.subscribe],
+  },
+  {
+    handle: "tiktokEmoteId",
+    description: "TikTok's id of the emote / sticker, as text.",
+    metaKey: MetaKey.emoteId,
+    type: "text",
+    events: [EventId.emote],
+  },
+  {
+    handle: "tiktokEmoteImageUrl",
+    description: "An https URL of the emote / sticker image, or empty.",
+    metaKey: MetaKey.emoteImageUrl,
+    type: "text",
+    events: [EventId.emote],
+  },
+  {
+    handle: "tiktokQuestionId",
+    description: "TikTok's id of the Q&A question, as text.",
+    metaKey: MetaKey.questionId,
+    type: "text",
+    events: [EventId.question],
+  },
+  {
+    handle: "tiktokPollId",
+    description: "TikTok's id of the poll, as text.",
+    metaKey: MetaKey.pollId,
+    type: "text",
+    events: POLL_EVENTS,
+  },
+  {
+    handle: "tiktokPollTitle",
+    description: "The poll's question. Plain text, not HTML-escaped.",
+    metaKey: MetaKey.pollTitle,
+    type: "text",
+    events: POLL_EVENTS,
+  },
+  {
+    handle: "tiktokPollOptions",
+    description: 'The poll options with their votes, e.g. "Yes: 12, No: 5". Plain text.',
+    metaKey: MetaKey.pollOptions,
+    type: "text",
+    events: POLL_EVENTS,
+  },
+  {
+    handle: "tiktokPollTotalVotes",
+    description: "The number of votes over all options.",
+    metaKey: MetaKey.pollTotalVotes,
+    type: "number",
+    events: POLL_EVENTS,
+  },
+  {
+    handle: "tiktokPollWinner",
+    description:
+      'The option with the most votes so far ("A / B" on a tie, empty without votes). Plain text.',
+    metaKey: MetaKey.pollWinner,
+    type: "text",
+    events: POLL_EVENTS,
+  },
+  {
+    handle: "tiktokBattleId",
+    description: "TikTok's id of the battle, as text.",
+    metaKey: MetaKey.battleId,
+    type: "text",
+    events: BATTLE_EVENTS,
+  },
+  {
+    handle: "tiktokBattleOpponents",
+    description: "Display names of the other streamers in the battle, comma separated.",
+    metaKey: MetaKey.battleOpponents,
+    type: "text",
+    events: BATTLE_EVENTS,
+  },
+  {
+    handle: "tiktokBattleScore",
+    description:
+      "The connected streamer's battle score (0 if the streamer could not be identified).",
+    metaKey: MetaKey.battleScore,
+    type: "number",
+    events: BATTLE_EVENTS,
+  },
+  {
+    handle: "tiktokBattleOpponentScore",
+    description: "The highest score among the other streamers in the battle.",
+    metaKey: MetaKey.battleOpponentScore,
+    type: "number",
+    events: BATTLE_EVENTS,
+  },
+  {
+    handle: "tiktokBattleResult",
+    description:
+      'On Battle Ended: "win", "lose" or "draw" for the connected streamer, or empty if unknown.',
+    metaKey: MetaKey.battleResult,
+    type: "text",
+    events: [EventId.battleEnd],
+  },
+  {
+    handle: "tiktokGoalDescription",
+    description: "The description of the LIVE goal. Plain text.",
+    metaKey: MetaKey.goalDescription,
+    type: "text",
+    events: [EventId.goalUpdate],
+  },
+  {
+    handle: "tiktokGoalProgress",
+    description: "The goal's current progress.",
+    metaKey: MetaKey.goalProgress,
+    type: "number",
+    events: [EventId.goalUpdate],
+  },
+  {
+    handle: "tiktokGoalTarget",
+    description: "The goal's target.",
+    metaKey: MetaKey.goalTarget,
+    type: "number",
+    events: [EventId.goalUpdate],
+  },
+  {
+    handle: "tiktokGoalCompleted",
+    description: "true once the goal's progress reached its target.",
+    metaKey: MetaKey.goalCompleted,
+    type: "bool",
+    events: [EventId.goalUpdate],
+  },
+  {
+    handle: "tiktokGoalContributor",
+    description: "The username of the viewer whose contribution caused this update, if known.",
+    metaKey: MetaKey.goalContributor,
+    type: "text",
+    events: [EventId.goalUpdate],
   },
   {
     handle: "tiktokGiftName",

@@ -29,6 +29,7 @@ describe("chat mapping", () => {
         ...noDetails,
         [MetaKey.message]: "hello",
         [MetaKey.messageHtml]: "hello",
+        [MetaKey.messageId]: "",
       },
     });
   });
@@ -43,6 +44,7 @@ describe("chat mapping", () => {
       ...noDetails,
       [MetaKey.message]: "",
       [MetaKey.messageHtml]: "",
+      [MetaKey.messageId]: "",
     });
   });
 

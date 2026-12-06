@@ -37,18 +37,27 @@ If the streamer is **not live**, the plugin waits and connects automatically onc
 
 All events belong to the event source **TikTok LIVE** (`tiktok`). Add them in Firebot's **Events** tab like any other event, and use the variables below in the effects.
 
-| Event                   | Fires when                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------ |
-| **Chat Message**        | Someone writes in the LIVE chat.                                                     |
-| **Gift**                | Someone sends a gift. See [gift streaks](#gift-streaks).                             |
-| **Follow**              | Someone follows the streamer.                                                        |
-| **Share**               | Someone shares the stream.                                                           |
-| **Like**                | Someone likes the stream. TikTok batches likes and can omit updates on busy streams. |
-| **Viewer Joined**       | A viewer joins. This is a join notification, not an exact viewer count.              |
-| **Viewer Count Update** | TikTok reports a changed current viewer count.                                       |
-| **Stream Ended**        | The LIVE stream ends.                                                                |
-| **Connected**           | The plugin connected to the stream.                                                  |
-| **Disconnected**        | The connection was lost (the plugin then reconnects on its own).                     |
+| Event                                                           | Fires when                                                                                                                         |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Chat Message**                                                | Someone writes in the LIVE chat.                                                                                                   |
+| **Gift**                                                        | Someone sends a gift. See [gift streaks](#gift-streaks).                                                                           |
+| **Follow**                                                      | Someone follows the streamer.                                                                                                      |
+| **Share**                                                       | Someone shares the stream.                                                                                                         |
+| **Like**                                                        | Someone likes the stream. TikTok batches likes and can omit updates on busy streams.                                               |
+| **Viewer Joined**                                               | A viewer joins. This is a join notification, not an exact viewer count. Subscription announcements are not counted as joins.       |
+| **Viewer Count Update**                                         | TikTok reports a changed current viewer count.                                                                                     |
+| **Stream Ended**                                                | The LIVE stream ends.                                                                                                              |
+| **Connected**                                                   | The plugin connected to the stream.                                                                                                |
+| **Disconnected**                                                | The connection was lost (the plugin then reconnects on its own).                                                                   |
+| **Subscribe**                                                   | Someone subscribes.                                                                                                                |
+| **Super Fan**                                                   | Someone becomes a Super Fan.                                                                                                       |
+| **Emote**                                                       | Someone sends a sticker / subscriber emote on its own in chat.                                                                     |
+| **Question**                                                    | Someone asks a question with TikTok's Q&A feature.                                                                                 |
+| **Poll Started** / **Poll Votes Update** / **Poll Ended**       | A poll starts, its votes change, it ends.                                                                                          |
+| **Message Pinned**                                              | The streamer or a moderator pins a message.                                                                                        |
+| **Chat Message Deleted**                                        | A moderator deletes a chat message, or all messages of a viewer. Only for messages received in the current session (the last 500). |
+| **Battle Started** / **Battle Score Update** / **Battle Ended** | A LIVE battle (match) with other streamers starts, its score changes, it ends.                                                     |
+| **Goal Update**                                                 | The progress of the stream's LIVE goal changes.                                                                                    |
 
 In the event editor you can use **Test** to fire any of them with sample data, no live stream needed.
 
@@ -64,6 +73,10 @@ TikTok sends repeated updates while a viewer keeps tapping a streakable gift ("R
 - **Gift Streak Update** fires on **every update while the streak is running**, with the running count (1, 2, 3 ...). Use this for live reactions, such as a counter. It is not fired for the closing update or for non-streakable gifts.
 
 If TikTok never sends the closing update (dropped message, connection loss), the **Gift** event is emitted after 10 seconds of silence, or when the connection drops or the stream ends, so a gift is not lost.
+
+### Battles
+
+Scores and results are from the point of view of the streamer the plugin is connected to, recognised by username among the battle's participants. If you read someone else's stream that is in a battle it does not take part in, `$tiktokBattleScore` is 0 and `$tiktokBattleResult` is empty. When TikTok does not send a result, it is derived from the last known scores. Each battle fires **Battle Started** and **Battle Ended** at most once; if the plugin connects mid-battle, it only sees score updates and the end.
 
 ## Variables
 
@@ -81,9 +94,23 @@ Variables are only offered, and only valid, for the TikTok events that carry the
 | `$tiktokIsModerator`, `$tiktokIsSubscriber`, `$tiktokIsFollower`, `$tiktokIsFriend`, `$tiktokIsFanClubMember`, `$tiktokIsBroadcaster` | same                                                               | `true` / `false` for each role. See [viewer roles](#viewer-roles).                                          |
 | `$tiktokFanClubLevel`                                                                                                                 | same                                                               | The viewer's fan club (team) level, 0 if not a member.                                                      |
 | `$tiktokGifterLevel`                                                                                                                  | same                                                               | The viewer's TikTok gifter level, 0 if unknown.                                                             |
-| `$tiktokMessage`                                                                                                                      | chat                                                               | The chat message, plain text. See [security](#viewer-text-is-untrusted).                                    |
-| `$tiktokMessageHtml`                                                                                                                  | chat                                                               | The chat message with HTML characters escaped. Use inside HTML.                                             |
+| `$tiktokMessage`                                                                                                                      | chat, question, message pinned, chat message deleted               | The chat message, plain text. See [security](#viewer-text-is-untrusted).                                    |
+| `$tiktokMessageHtml`                                                                                                                  | chat, question, message pinned, chat message deleted               | The chat message with HTML characters escaped. Use inside HTML.                                             |
 | `$tiktokGiftName`                                                                                                                     | gift, gift streak update                                           | Name of the gift.                                                                                           |
+| `$tiktokMessageId`                                                                                                                    | chat, message pinned, chat message deleted                         | TikTok's id of the message.                                                                                 |
+| `$tiktokSubscribeMonths`                                                                                                              | subscribe                                                          | Months subscribed (1 for a new subscription).                                                               |
+| `$tiktokEmoteId`, `$tiktokEmoteImageUrl`                                                                                              | emote                                                              | The emote's id and https image URL.                                                                         |
+| `$tiktokQuestionId`                                                                                                                   | question                                                           | TikTok's id of the question. The question text is `$tiktokMessage`.                                         |
+| `$tiktokPollId`, `$tiktokPollTitle`                                                                                                   | poll started / votes update / ended                                | The poll and its question.                                                                                  |
+| `$tiktokPollOptions`                                                                                                                  | same                                                               | Options with votes, e.g. `Yes: 12, No: 5`.                                                                  |
+| `$tiktokPollTotalVotes`                                                                                                               | same                                                               | Votes over all options.                                                                                     |
+| `$tiktokPollWinner`                                                                                                                   | same                                                               | The option with the most votes (`A / B` on a tie, empty without votes).                                     |
+| `$tiktokBattleId`, `$tiktokBattleOpponents`                                                                                           | battle started / score update / ended                              | The battle and the other streamers' names.                                                                  |
+| `$tiktokBattleScore`, `$tiktokBattleOpponentScore`                                                                                    | same                                                               | The connected streamer's score and the best opponent score.                                                 |
+| `$tiktokBattleResult`                                                                                                                 | battle ended                                                       | `win`, `lose` or `draw` for the connected streamer, empty if unknown.                                       |
+| `$tiktokGoalDescription`, `$tiktokGoalProgress`, `$tiktokGoalTarget`                                                                  | goal update                                                        | The goal and its progress.                                                                                  |
+| `$tiktokGoalCompleted`                                                                                                                | goal update                                                        | `true` once progress reached the target.                                                                    |
+| `$tiktokGoalContributor`                                                                                                              | goal update                                                        | Username of the viewer whose contribution caused the update, if known.                                      |
 | `$tiktokGiftId`                                                                                                                       | gift, gift streak update                                           | The gift's numeric TikTok id, as text. Unlike the name, it does not depend on language.                     |
 | `$tiktokGiftImageUrl`                                                                                                                 | gift, gift streak update                                           | https URL of the gift's picture, or empty.                                                                  |
 | `$tiktokGiftCount`                                                                                                                    | gift, gift streak update                                           | How many were sent: final count on Gift, running count on Gift Streak Update.                               |
@@ -99,7 +126,7 @@ IDs are always strings. Diamonds are TikTok's gift metadata, not a guaranteed pa
 
 ### Viewer roles
 
-TikTok only sends reliable role data with **chat messages, gifts and emotes**. For the other viewer events (follow, share, like, viewer joined) the roles are read from what the viewer's profile data carries (follow status, moderator flag, badges), which can be incomplete. There, `false` means "not known to be", not "known not to be". Whoever triggers **Follow** is always a follower.
+TikTok only sends reliable role data with **chat messages, gifts and emotes**. For the other viewer events (follow, share, like, viewer joined, ...) the roles are read from what the viewer's profile data carries (follow status, moderator flag, badges), which can be incomplete. There, `false` means "not known to be", not "known not to be". Whoever triggers **Follow** is always a follower.
 
 ## Event filters
 
@@ -109,7 +136,7 @@ On the **Gift** and **Gift Streak Update** events you can filter by:
 - **TikTok Gift Count**: how many were sent.
 - **TikTok Gift Name**: the gift's name (not case-sensitive), e.g. only "Rose".
 
-On every event with a viewer (chat, gift, gift streak update, follow, share, like, viewer joined):
+On every event with a viewer:
 
 - **TikTok Viewer Role**: the viewer is / is not a broadcaster, moderator, subscriber, fan club member, friend or follower.
 
@@ -117,7 +144,7 @@ On every event with a viewer (chat, gift, gift streak update, follow, share, lik
 
 Chat messages and names come from anyone on TikTok. The plugin strips control and text-direction-override characters from them, caps their length, and HTML-escapes them in Firebot's activity feed.
 
-`$tiktokMessage` and `$tiktokDisplayName` are **plain text**, which is what you want for chat effects, text-to-speech and the like. They are not HTML-escaped. **Whenever the text ends up inside HTML** (an overlay, a custom HTML effect), use **`$tiktokMessageHtml`** and **`$tiktokDisplayNameHtml`** instead. Putting the plain variables into HTML lets a viewer inject markup or scripts through chat.
+`$tiktokMessage` and `$tiktokDisplayName` (and other viewer-supplied text such as poll titles and options, battle opponent names and goal descriptions) are **plain text**, which is what you want for chat effects, text-to-speech and the like. They are not HTML-escaped. **Whenever the text ends up inside HTML** (an overlay, a custom HTML effect), use **`$tiktokMessageHtml`** and **`$tiktokDisplayNameHtml`** instead. Putting the plain variables into HTML lets a viewer inject markup or scripts through chat.
 
 ## Privacy: what leaves your machine
 

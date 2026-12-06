@@ -48,6 +48,7 @@ export function mapChat(payload: unknown): MappedEvent {
       ...mapUser(payload),
       [MetaKey.message]: message,
       [MetaKey.messageHtml]: escapeHtml(message),
+      [MetaKey.messageId]: asId(pick(payload, "common", "msgId")),
     },
   };
 }

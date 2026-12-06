@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventId, MetaKey } from "../src/events/ids";
 import { TikTokService, normalizeUsername } from "../src/service";
-import { FakeConnection, createLogger, payloads } from "./helpers";
+import { FakeConnection, createLogger, defaultUser, payloads } from "./helpers";
 
 function setup() {
   const connections: FakeConnection[] = [];
@@ -269,5 +269,57 @@ describe("TikTokService", () => {
     expect(notify).toHaveBeenCalledTimes(1);
     expect(notify.mock.calls[0]?.[0].title).toContain("waiting for stream");
     await service.dispose();
+  });
+
+  it("does not report a subscription announcement as a viewer joining", async () => {
+    const { service, connections, events } = setup();
+    await start(service);
+    await flush();
+    connections[0]?.emit("member", { user: defaultUser, action: 3 });
+    connections[0]?.emit("member", { user: defaultUser, action: 1 });
+    connections[0]?.emit("subNotify", { user: defaultUser, messageType: 0, subMonth: "1" });
+    await flush();
+    expect(events().map((e) => e.id)).toEqual([
+      EventId.connected,
+      EventId.memberJoin,
+      EventId.subscribe,
+    ]);
+  });
+
+  it("reports a deleted chat message with its author and text", async () => {
+    const { service, connections, events } = setup();
+    await start(service);
+    await flush();
+    connections[0]?.emit("chat", { ...payloads.chat("oops"), common: { msgId: "m1" } });
+    connections[0]?.emit("imDelete", { deleteMsgIds: ["m1"], deleteUserIds: [] });
+    await flush();
+    const deleted = events().find((e) => e.id === EventId.messageDeleted);
+    expect(deleted?.meta[MetaKey.message]).toBe("oops");
+    expect(deleted?.meta[MetaKey.username]).toBe("viewer_one");
+  });
+
+  it("wires battles, polls, emotes, questions, pins, goals and super fans", async () => {
+    const { service, connections, events } = setup();
+    await start(service);
+    await flush();
+    const c = connections[0];
+    c?.emit("linkMicBattle", { battleId: "b1", action: 4 });
+    c?.emit("pollMessage", { pollId: "p", startContent: { title: "Q", optionList: [] } });
+    c?.emit("emote", { user: defaultUser, emoteList: [] });
+    c?.emit("questionNew", { data: { content: "?", user: defaultUser } });
+    c?.emit("roomPin", { action: 1, chatMessage: { content: "x", user: defaultUser } });
+    c?.emit("goalUpdate", { goal: { description: "g" } });
+    c?.emit("superFanJoin", { user: defaultUser });
+    await flush();
+    expect(events().map((e) => e.id)).toEqual([
+      EventId.connected,
+      EventId.battleStart,
+      EventId.pollStart,
+      EventId.emote,
+      EventId.question,
+      EventId.messagePinned,
+      EventId.goalUpdate,
+      EventId.superFan,
+    ]);
   });
 });

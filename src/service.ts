@@ -16,7 +16,20 @@ import {
   parseGiftUpdate,
 } from "./mapping/events";
 import { type ChatFeedItem, buildChatFeedItem } from "./mapping/chat-feed";
+import { pick } from "./mapping/fields";
+import { BattleTracker } from "./mapping/battles";
+import { ChatHistory } from "./mapping/chat-history";
 import { GiftStreakTracker } from "./mapping/gift-streaks";
+import {
+  MEMBER_ACTION_SUBSCRIBED,
+  mapEmote,
+  mapGoalUpdate,
+  mapMessagePinned,
+  mapQuestion,
+  mapSubscribe,
+  mapSuperFan,
+} from "./mapping/interactions";
+import { PollTracker } from "./mapping/polls";
 
 export interface ServiceSettings {
   username: string;
@@ -64,6 +77,9 @@ export function normalizeUsername(input: string): string {
 export class TikTokService {
   private readonly manager: ConnectionManager;
   private readonly gifts: GiftStreakTracker;
+  private readonly battles = new BattleTracker(() => this.settings.username);
+  private readonly polls = new PollTracker();
+  private readonly chatHistory = new ChatHistory();
   private settings: ServiceSettings = { username: "", apiKey: "" };
   private lastViewerCount = -1;
   /** The "waiting for stream" notification is shown once per connect. */
@@ -103,6 +119,7 @@ export class TikTokService {
         },
         onConnected: () => {
           this.lastViewerCount = -1;
+          this.resetRoomState();
           this.emit(mapConnected(this.settings.username));
         },
         onDisconnected: (reason) => {
@@ -179,6 +196,14 @@ export class TikTokService {
   async dispose(): Promise<void> {
     await this.manager.stop();
     this.gifts.clear();
+    this.resetRoomState();
+  }
+
+  /** Forgets per-stream state (battles, polls, recent chat) on (re)connect. */
+  private resetRoomState(): void {
+    this.battles.clear();
+    this.polls.clear();
+    this.chatHistory.clear();
   }
 
   private attach(connection: LiveConnection): void {
@@ -195,13 +220,20 @@ export class TikTokService {
 
     on("chat", (p) => {
       const event = mapChat(p);
+      this.chatHistory.remember(event.meta);
       this.emit(event);
       this.showInChatFeed(p, event);
     });
     on("follow", (p) => this.emit(mapFollow(p)));
     on("share", (p) => this.emit(mapShare(p)));
     on("like", (p) => this.emit(mapLike(p)));
-    on("member", (p) => this.emit(mapMemberJoin(p)));
+    on("member", (p) => {
+      // TikTok also announces subscriptions as a member message; those are
+      // covered by the Subscribe event and are not a viewer joining.
+      if (pick(p, "action") !== MEMBER_ACTION_SUBSCRIBED) {
+        this.emit(mapMemberJoin(p));
+      }
+    });
     on("gift", (p) => this.gifts.handle(parseGiftUpdate(p)));
     on("roomUser", (p) => {
       const event = mapViewerCount(p);
@@ -211,6 +243,22 @@ export class TikTokService {
         this.emit(event);
       }
     });
+    const emitIf = (event: MappedEvent | undefined) => event && this.emit(event);
+    const emitAll = (list: MappedEvent[]) => {
+      for (const event of list) {
+        this.emit(event);
+      }
+    };
+    on("subNotify", (p) => emitIf(mapSubscribe(p)));
+    on("superFanJoin", (p) => this.emit(mapSuperFan(p)));
+    on("emote", (p) => this.emit(mapEmote(p)));
+    on("questionNew", (p) => this.emit(mapQuestion(p)));
+    on("pollMessage", (p) => emitIf(this.polls.map(p)));
+    on("roomPin", (p) => emitIf(mapMessagePinned(p)));
+    on("imDelete", (p) => emitAll(this.chatHistory.handleDelete(p)));
+    on("linkMicBattle", (p) => emitAll(this.battles.handleBattle(p)));
+    on("linkMicArmies", (p) => emitAll(this.battles.handleArmies(p)));
+    on("goalUpdate", (p) => this.emit(mapGoalUpdate(p)));
     on("streamEnd", () => {
       this.gifts.flushAll();
       this.emit(mapStreamEnd(this.settings.username));

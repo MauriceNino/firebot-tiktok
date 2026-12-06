@@ -1,21 +1,13 @@
 import firebot, { type EventFilter } from "@crowbartools/firebot-types";
 import { ROLE_META_KEYS, VIEWER_ROLES, ViewerRole, type ViewerRoleValue } from "../mapping/viewer";
-import { EVENT_SOURCE_ID, EventId, MetaKey } from "./ids";
+import { EVENT_SOURCE_ID, EventId, MetaKey, VIEWER_EVENTS } from "./ids";
 
 const giftEvents = [EventId.gift, EventId.giftStreak].map((eventId) => ({
   eventSourceId: EVENT_SOURCE_ID,
   eventId,
 }));
 
-const userEvents = [
-  EventId.chatMessage,
-  EventId.gift,
-  EventId.giftStreak,
-  EventId.follow,
-  EventId.share,
-  EventId.like,
-  EventId.memberJoin,
-].map((eventId) => ({ eventSourceId: EVENT_SOURCE_ID, eventId }));
+const userEvents = VIEWER_EVENTS.map((eventId) => ({ eventSourceId: EVENT_SOURCE_ID, eventId }));
 
 const roleDisplay: Record<ViewerRoleValue, string> = {
   [ViewerRole.broadcaster]: "Broadcaster",

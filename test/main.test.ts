@@ -44,7 +44,7 @@ describe("plugin definition", () => {
     expect(key?.default).toBe("");
   });
 
-  it("registers one `tiktok` event source with all v1 events", () => {
+  it("registers one `tiktok` event source with all events", () => {
     const sources = plugin.registers?.eventSources ?? [];
     expect(sources).toHaveLength(1);
     const source = sources[0] as { id: string; events: Array<{ id: string }> };
@@ -62,6 +62,19 @@ describe("plugin definition", () => {
         "share",
         "stream-end",
         "viewer-count",
+        "subscribe",
+        "super-fan",
+        "emote",
+        "question",
+        "poll-start",
+        "poll-update",
+        "poll-end",
+        "message-pinned",
+        "message-deleted",
+        "battle-start",
+        "battle-update",
+        "battle-end",
+        "goal-update",
       ].sort(),
     );
   });
