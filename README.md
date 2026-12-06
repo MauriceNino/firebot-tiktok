@@ -128,6 +128,19 @@ IDs are always strings. Diamonds are TikTok's gift metadata, not a guaranteed pa
 
 TikTok only sends reliable role data with **chat messages, gifts and emotes**. For the other viewer events (follow, share, like, viewer joined, ...) the roles are read from what the viewer's profile data carries (follow status, moderator flag, badges), which can be incomplete. There, `false` means "not known to be", not "known not to be". Whoever triggers **Follow** is always a follower.
 
+### Connection
+
+Also global, usable anywhere:
+
+| Variable                 | Value                                                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `$tiktokConnected`       | `true` while the connection is switched on (connected, waiting for the stream, or reconnecting), like the Connection Panel toggle. |
+| `$tiktokIsLive`          | `true` while connected to a stream that is live.                                                                                   |
+| `$tiktokConnectionState` | `disconnected`, `connecting`, `waiting-for-live`, `connected`, `reconnecting` or `failed`.                                         |
+| `$tiktokStreamer`        | The TikTok username configured in the plugin.                                                                                      |
+
+The **TikTok: Connect / Disconnect** effect connects, disconnects or toggles the connection from any effect list (a hotkey, a Stream Deck button, a command, ...). It does not restart a connection that is already up or on its way.
+
 ## Event filters
 
 On the **Gift** and **Gift Streak Update** events you can filter by:

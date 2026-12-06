@@ -6,6 +6,8 @@ import {
   isOfflineConnectionError,
   rateLimitRetryAfterMs,
 } from "./connection/live-adapter";
+import { createConnectionVariables } from "./connection/variables";
+import { createConnectionEffect } from "./effects";
 import { tiktokEventSource } from "./events/event-source";
 import { tiktokFilters } from "./events/filters";
 import { tiktokController, tiktokIntegration } from "./integration";
@@ -19,6 +21,7 @@ type Params = {
 };
 
 let service: TikTokService | undefined;
+const getService = () => service;
 
 const integration = () => tiktokController;
 
@@ -69,7 +72,8 @@ const plugin: Plugin<Params> = {
   registers: {
     eventSources: [tiktokEventSource],
     integrations: [tiktokIntegration],
-    variables: tiktokVariables,
+    variables: [...tiktokVariables, ...createConnectionVariables(getService)],
+    effects: [createConnectionEffect(getService)],
     filters: tiktokFilters,
   },
   onLoad: async (context) => {

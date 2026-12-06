@@ -79,8 +79,10 @@ describe("plugin definition", () => {
     );
   });
 
-  it("scopes every variable to tiktok events only", () => {
-    const factories = (plugin.registers?.variables ?? []) as Array<Factory<ReplaceVariable>>;
+  it("scopes every event variable to tiktok events only", () => {
+    const factories = (plugin.registers?.variables ?? []).filter(
+      (v): v is Factory<ReplaceVariable> => typeof v === "function",
+    );
     const configs = factories.map((f) => f() as unknown as { handle: string; events: string[] });
     const handles = configs.map((c) => c.handle);
     expect(handles).toEqual(
@@ -168,6 +170,24 @@ describe("plugin definition", () => {
       expect(config.events.length).toBeGreaterThan(0);
       expect(config.events.every((e) => e.eventSourceId === "tiktok")).toBe(true);
     }
+  });
+
+  it("registers global connection variables and the connection effect", () => {
+    const globals = (plugin.registers?.variables ?? []).filter(
+      (v): v is ReplaceVariable => typeof v !== "function",
+    );
+    const handles = globals.map((v) => v.definition.handle);
+    expect(handles).toEqual(
+      expect.arrayContaining(["tiktokConnected", "tiktokIsLive", "tiktokConnectionState"]),
+    );
+    const factoryHandles = (plugin.registers?.variables ?? [])
+      .filter((v): v is Factory<ReplaceVariable> => typeof v === "function")
+      .map((f) => (f() as unknown as { handle: string }).handle);
+    const all = [...handles, ...factoryHandles];
+    expect(new Set(all).size).toBe(all.length);
+
+    const effects = (plugin.registers?.effects ?? []) as Array<{ definition: { id: string } }>;
+    expect(effects.map((e) => e.definition.id)).toEqual(["tiktok:connection"]);
   });
 
   it("does not need connect/disconnect buttons or frontend listeners", () => {

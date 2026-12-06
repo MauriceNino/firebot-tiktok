@@ -146,6 +146,11 @@ export class TikTokService {
     return this.manager.state;
   }
 
+  /** The configured TikTok username (normalized, without @). */
+  get username(): string {
+    return this.settings.username;
+  }
+
   /**
    * Applies new settings. If a connection was running (or trying to), it is
    * restarted with the new settings; otherwise nothing connects until Firebot's
