@@ -1,5 +1,7 @@
 # Project
 dist/
+docs/.vitepress/dist
+docs/.vitepress/cache
 
 # Logs
 logs

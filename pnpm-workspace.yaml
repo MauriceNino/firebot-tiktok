@@ -1,2 +1,7 @@
+# esbuild's postinstall is only an optional speed-up (used by VitePress); the
+# platform binary comes from its optional dependencies.
+allowBuilds:
+  esbuild: false
+
 minimumReleaseAgeExclude:
   - "@crowbartools/firebot-types@5.67.1"
