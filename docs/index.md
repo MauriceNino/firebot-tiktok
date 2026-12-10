@@ -8,6 +8,8 @@ Bring TikTok LIVE chat and events into [Firebot](https://firebot.app): chat mess
 > [!WARNING]
 > **Unofficial.** This project is not affiliated with, endorsed by, or connected to TikTok or ByteDance. It relies on a reverse-engineered, undocumented protocol that TikTok can change at any time without notice. Expect occasional breakage. See [Troubleshooting](./troubleshooting).
 
+Questions, ideas or want to chat? Join the [Discord](https://discord.gg/3teHFBNQ9W).
+
 ## Where to go next
 
 - [Getting started](./getting-started): requirements, installation and configuration.

@@ -1,6 +1,7 @@
 import { defineConfig } from "vitepress";
 
 const repo = "https://github.com/MauriceNino/firebot-tiktok";
+const discordUrl = "https://discord.gg/3teHFBNQ9W";
 
 export default defineConfig({
   title: "TikTok LIVE for Firebot",
@@ -42,7 +43,10 @@ export default defineConfig({
         ],
       },
     ],
-    socialLinks: [{ icon: "github", link: repo }],
+    socialLinks: [
+      { icon: "github", link: repo },
+      { icon: "discord", link: discordUrl },
+    ],
     search: { provider: "local" },
     editLink: {
       pattern: `${repo}/edit/main/docs/:path`,
